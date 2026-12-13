@@ -25,6 +25,37 @@
 
 [Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
 
+## API
+
+- Base URL: `http://localhost:3000/api/v1`
+- Swagger: `http://localhost:3000/docs`
+- Variables de entorno: copia `.env.example` como `.env` y ajusta los datos de PostgreSQL.
+
+### Personas
+
+| Método | Ruta | Descripción |
+| --- | --- | --- |
+| `POST` | `/api/v1/persons` | Crea una persona natural o jurídica |
+| `GET` | `/api/v1/persons` | Lista con paginación y filtros |
+| `GET` | `/api/v1/persons/:id` | Obtiene una persona por UUID |
+| `PUT` | `/api/v1/persons/:id` | Actualiza una persona |
+| `DELETE` | `/api/v1/persons/:id` | Elimina una persona |
+
+Filtros disponibles en el listado: `search`, `personType`, `isActive`, `page` y `limit`.
+
+Antes de arrancar la API, aplica las migraciones:
+
+```bash
+$ pnpm migration:run
+```
+
+Luego inicia el servidor:
+
+```bash
+$ pnpm start:dev
+```
+
+
 ## Project setup
 
 ```bash

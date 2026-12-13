@@ -4,6 +4,8 @@ export class CreatePersons1797119071229 implements MigrationInterface {
     name = 'CreatePersons1797119071229'
 
     public async up(queryRunner: QueryRunner): Promise<void> {
+        await queryRunner.query(`CREATE EXTENSION IF NOT EXISTS "uuid-ossp"`);
+
         await queryRunner.query(`CREATE TABLE "persons" ("id" uuid NOT NULL DEFAULT uuid_generate_v4(), "person_type" character varying(20) NOT NULL, "first_name" character varying(100), "last_name" character varying(100), "business_name" character varying(200), "document_type" character varying(20), "document_number" character varying(30), "email" character varying(254), "phone" character varying(30), "address" character varying(255), "is_active" boolean NOT NULL DEFAULT true, "created_at" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "updated_at" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), CONSTRAINT "chk_person_document" CHECK ((
         document_type IS NULL
         AND document_number IS NULL

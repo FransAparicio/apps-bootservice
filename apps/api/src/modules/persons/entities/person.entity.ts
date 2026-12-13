@@ -1,3 +1,4 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
     Entity,
     PrimaryGeneratedColumn,
@@ -51,9 +52,11 @@ import { DocumentType } from '../enums/document-type.enum.js';
 
 export class Person {
 
+    @ApiProperty({ format: 'uuid' })
     @PrimaryGeneratedColumn('uuid')
     id!: string;
 
+    @ApiProperty({ enum: PersonType })
     @Column({
         name: 'person_type',
         type: 'varchar',
@@ -61,6 +64,7 @@ export class Person {
     })
     personType!: PersonType;
 
+    @ApiPropertyOptional({ type: String, nullable: true, maxLength: 100 })
     @Column({
         name: 'first_name',
         type: 'varchar',
@@ -69,6 +73,7 @@ export class Person {
     })
     firstName!: string | null;
 
+    @ApiPropertyOptional({ type: String, nullable: true, maxLength: 100 })
     @Column({
         name: 'last_name',
         type: 'varchar',
@@ -77,6 +82,7 @@ export class Person {
     })
     lastName!: string | null;
 
+    @ApiPropertyOptional({ type: String, nullable: true, maxLength: 200 })
     @Column({
         name: 'business_name',
         type: 'varchar',
@@ -85,6 +91,10 @@ export class Person {
     })
     businessName!: string | null;
 
+    @ApiPropertyOptional({
+        enum: DocumentType,
+        nullable: true,
+    })
     @Column({
         name: 'document_type',
         type: 'varchar',
@@ -93,6 +103,7 @@ export class Person {
     })
     documentType!: DocumentType | null;
 
+    @ApiPropertyOptional({ type: String, nullable: true, maxLength: 30 })
     @Column({
         name: 'document_number',
         type: 'varchar',
@@ -101,6 +112,7 @@ export class Person {
     })
     documentNumber!: string | null;
 
+    @ApiPropertyOptional({ type: String, nullable: true, maxLength: 254 })
     @Column({
         type: 'varchar',
         length: 254,
@@ -108,6 +120,7 @@ export class Person {
     })
     email!: string | null;
 
+    @ApiPropertyOptional({ type: String, nullable: true, maxLength: 30 })
     @Column({
         type: 'varchar',
         length: 30,
@@ -115,6 +128,7 @@ export class Person {
     })
     phone!: string | null;
 
+    @ApiPropertyOptional({ type: String, nullable: true, maxLength: 255 })
     @Column({
         type: 'varchar',
         length: 255,
@@ -122,6 +136,7 @@ export class Person {
     })
     address!: string | null;
 
+    @ApiProperty()
     @Column({
         name: 'is_active',
         type: 'boolean',
@@ -129,12 +144,14 @@ export class Person {
     })
     isActive!: boolean;
 
+    @ApiProperty({ type: String, format: 'date-time' })
     @CreateDateColumn({
         name: 'created_at',
         type: 'timestamptz',
     })
     createdAt!: Date;
 
+    @ApiProperty({ type: String, format: 'date-time' })
     @UpdateDateColumn({
         name: 'updated_at',
         type: 'timestamptz',
