@@ -1,201 +1,414 @@
 <p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
+  <img src="https://nestjs.com/img/logo-small.svg" width="110" alt="NestJS" />
 </p>
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+<h1 align="center">BootService API</h1>
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
+<p align="center">
+  API REST modular para la gestión de personas, empresas y sucursales.<br />
+  Construida con <strong>NestJS 12</strong>, <strong>TypeORM 1</strong> y <strong>PostgreSQL</strong>, con validación,
+  documentación Swagger, migraciones versionadas y pruebas automatizadas.
 </p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
 
-## Description
+<p align="center">
+  <img src="https://img.shields.io/badge/NestJS_12-E0234E?style=for-the-badge&logo=nestjs&logoColor=white" alt="NestJS" />
+  <img src="https://img.shields.io/badge/TypeScript_6-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" />
+  <img src="https://img.shields.io/badge/Node.js_22+-5FA04E?style=for-the-badge&logo=nodedotjs&logoColor=white" alt="Node.js" />
+  <img src="https://img.shields.io/badge/TypeORM_1.1-FE0803?style=for-the-badge&logo=typeorm&logoColor=white" alt="TypeORM" />
+  <img src="https://img.shields.io/badge/PostgreSQL-4169E1?style=for-the-badge&logo=postgresql&logoColor=white" alt="PostgreSQL" />
+  <img src="https://img.shields.io/badge/Swagger-85EA2D?style=for-the-badge&logo=swagger&logoColor=black" alt="Swagger" />
+  <img src="https://img.shields.io/badge/pnpm_12-F69220?style=for-the-badge&logo=pnpm&logoColor=white" alt="pnpm" />
+  <img src="https://img.shields.io/badge/Vitest_4-6E9F18?style=for-the-badge&logo=vitest&logoColor=white" alt="Vitest" />
+</p>
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+---
 
-## API
+## 📋 Descripción
 
-- Base URL: `http://localhost:3000/api/v1`
-- Swagger: `http://localhost:3000/docs`
-- Variables de entorno: copia `.env.example` como `.env` y ajusta los datos de PostgreSQL.
+**BootService API** es el backend del sistema empresarial BootService. Expone una API REST
+versionada (`/api/v1`) para administrar los datos maestros de la organización:
+
+- **Personas** naturales y jurídicas.
+- **Empresas** con identificación tributaria.
+- **Sucursales** asociadas a cada empresa.
+
+El proyecto sigue una arquitectura modular de NestJS, usa **ESM** (`"type": "module"`),
+persistencia con **TypeORM + PostgreSQL**, y mantiene la base de datos bajo control de
+**migraciones** (nunca `synchronize`).
+
+- **API:** `http://localhost:3000/api/v1`
+- **Swagger UI:** `http://localhost:3000/docs`
+
+---
+
+## 🧰 Tecnologías utilizadas
+
+> Los iconos provienen de [Simple Icons](https://simpleicons.org/) e [img.shields.io](https://shields.io/).
+
+### Stack principal
+
+| | Tecnología | Versión | Rol en el proyecto |
+| :---: | --- | --- | --- |
+| <img src="https://cdn.simpleicons.org/nestjs/E0234E" width="26" alt="NestJS" /> | **NestJS** (`@nestjs/core`, `common`, `platform-express`) | 12.x | Framework modular: controladores, servicios, inyección de dependencias y pipes. |
+| <img src="https://cdn.simpleicons.org/typescript/3178C6" width="26" alt="TypeScript" /> | **TypeScript** | 6.x | Lenguaje tipado, decoradores y compilación a ESM. |
+| <img src="https://cdn.simpleicons.org/nodedotjs/5FA04E" width="26" alt="Node.js" /> | **Node.js** | 22+ (probado en 26) | Entorno de ejecución. |
+| <img src="https://cdn.simpleicons.org/typeorm/FE0803" width="26" alt="TypeORM" /> | **TypeORM** | 1.1.x | ORM, entidades, repositorios y migraciones. |
+| <img src="https://cdn.simpleicons.org/postgresql/4169E1" width="26" alt="PostgreSQL" /> | **PostgreSQL** + **`pg`** | 14+ / 8.23 | Base de datos relacional. |
+| <img src="https://cdn.simpleicons.org/swagger/85EA2D" width="26" alt="Swagger" /> | **`@nestjs/swagger`** | 12.x | Documentación OpenAPI y Swagger UI en `/docs`. |
+| <img src="https://cdn.simpleicons.org/express/000000" width="26" alt="Express" /> | **Express** (`@nestjs/platform-express`) | 5.x | Adaptador HTTP subyacente. |
+| <img src="https://cdn.simpleicons.org/reactivex/B7178C" width="26" alt="RxJS" /> | **RxJS** | 7.x | Programación reactiva usada por Nest. |
+| <img src="https://cdn.simpleicons.org/nestjs/E0234E" width="26" alt="NestJS Config" /> | **`@nestjs/config`** + **`dotenv`** | 12.x / 18.x | Configuración por variables de entorno. |
+| <img src="https://cdn.simpleicons.org/typescript/3178C6" width="26" alt="class-validator" /> | **`class-validator`** + **`class-transformer`** | 0.15 / 0.5 | Validación y transformación de DTOs. |
+| <img src="https://cdn.simpleicons.org/typescript/3178C6" width="26" alt="reflect-metadata" /> | **`reflect-metadata`** | 0.2.x | Metadatos requeridos por decoradores. |
+
+### Herramientas de desarrollo
+
+| | Herramienta | Versión | Rol en el proyecto |
+| :---: | --- | --- | --- |
+| <img src="https://cdn.simpleicons.org/pnpm/F69220" width="26" alt="pnpm" /> | **pnpm** (workspace) | 12.x | Gestor de paquetes del monorepo. |
+| <img src="https://cdn.simpleicons.org/vitest/6E9F18" width="26" alt="Vitest" /> | **Vitest** + **`@vitest/coverage-v8`** | 4.x | Pruebas unitarias y cobertura. |
+| <img src="https://cdn.simpleicons.org/vitest/6E9F18" width="26" alt="supertest" /> | **Supertest** | 7.x | Pruebas e2e sobre HTTP. |
+| <img src="https://cdn.simpleicons.org/nodedotjs/5FA04E" width="26" alt="tsx" /> | **tsx** | 4.x | Ejecuta el CLI de TypeORM con TypeScript/ESM. |
+| <img src="https://cdn.simpleicons.org/oxc/000000" width="26" alt="Oxlint" /> | **Oxlint** + **`oxlint-tsgolint`** | 1.58 | Linter rápido con tipado. |
+| <img src="https://cdn.simpleicons.org/prettier/F7B93E" width="26" alt="Prettier" /> | **Prettier** | 3.x | Formato de código. |
+| <img src="https://cdn.simpleicons.org/nestjs/E0234E" width="26" alt="Nest CLI" /> | **`@nestjs/cli`** + **`@nestjs/schematics`** | 12.x | Compilación, generación y ejecución (`nest`). |
+| <img src="https://cdn.simpleicons.org/nestjs/E0234E" width="26" alt="Mau" /> | **`@nestjs/mau`** | 0.2.x | Despliegue opcional en AWS. |
+
+---
+
+## ✅ Funcionalidades integradas
+
+### Gestión de personas
+- CRUD completo de **personas naturales y jurídicas**.
+- Tipo de persona (`NATURAL` / `LEGAL`) y tipo de documento (`CI`, `NIT`, `PASSPORT`, `OTHER`).
+- Reglas de negocio: natural requiere nombres y apellidos; jurídica requiere razón social;
+  tipo y número de documento deben enviarse juntos.
+- Validaciones a nivel de base de datos con `CHECK` constraints.
+- **Borrado lógico** (`is_active = false`), conservando el historial.
+
+### Gestión de empresas
+- CRUD completo de **empresas**.
+- **Código único** (`uq_companies_code`).
+- **Identificación tributaria única** mediante índice parcial
+  (`uq_companies_tax_id` solo aplica cuando `tax_id` no es nulo).
+- Normalización automática: código en mayúsculas, textos sin espacios sobrantes y email en minúsculas.
+- **Borrado lógico**.
+
+### Gestión de sucursales
+- CRUD completo de **sucursales** asociadas a una empresa.
+- **Código único por empresa** (`uq_branches_company_code`).
+- Validación de que la empresa exista antes de crear o mover una sucursal.
+- Las respuestas incluyen los datos de la empresa asociada.
+- **Borrado lógico**.
+
+### Características transversales
+- **Paginación** (`page`, `limit`) y **búsqueda insensible a mayúsculas** (`ILIKE`) en todos los listados.
+- **Filtros** por estado (`isActive`) y por empresa (`companyId`).
+- **Validación global** con `ValidationPipe`: `whitelist`, `forbidNonWhitelisted` y `transform`.
+- **Manejo consistente de errores**: `400 Bad Request`, `404 Not Found`, `409 Conflict`.
+- **Migraciones versionadas** con TypeORM (sin `synchronize`).
+- **Swagger/OpenAPI** con ejemplos, esquemas y respuestas documentadas.
+- **CORS** habilitado para los clientes locales (`localhost:5173` y `localhost:5174`).
+- **Configuración por entorno** mediante `.env`.
+- **Pruebas unitarias** de servicios y **prueba e2e** de la aplicación.
+- **Lint** con Oxlint y **formato** con Prettier.
+
+---
+
+## 🧱 Estructura del proyecto
+
+```text
+apps/api/
+├── src/
+│   ├── main.ts                     # Bootstrap: prefijo, CORS, validación y Swagger
+│   ├── app.module.ts               # Módulo raíz
+│   ├── app.controller.ts           # Endpoint de bienvenida
+│   ├── app.service.ts
+│   ├── database/
+│   │   ├── data-source.ts          # Configuración de TypeORM (entidades y migraciones)
+│   │   └── migrations/             # Migraciones versionadas
+│   └── modules/
+│       ├── persons/                # Personas (entidad, DTOs, servicio, controlador)
+│       └── organization/
+│           ├── companies/          # Empresas
+│           └── branches/           # Sucursales
+├── test/                           # Prueba e2e
+├── .env.example
+└── package.json
+```
+
+Cada módulo sigue el mismo patrón:
+
+```text
+modules/<modulo>/
+├── entities/<entidad>.entity.ts
+├── dto/create-*.dto.ts
+├── dto/update-*.dto.ts
+├── dto/find-*-query.dto.ts
+├── dto/paginated-*.dto.ts
+├── <modulo>.service.ts
+├── <modulo>.controller.ts
+├── <modulo>.module.ts
+└── <modulo>.service.spec.ts
+```
+
+---
+
+## 📡 Endpoints de la API
+
+Todos los recursos cuelgan del prefijo **`/api/v1`**.
+
+### Bienvenida
+
+| Método | Ruta | Descripción |
+| --- | --- | --- |
+| `GET` | `/api/v1` | Devuelve `Hello World!`, mensaje de bienvenida de la API |
 
 ### Personas
 
 | Método | Ruta | Descripción |
 | --- | --- | --- |
-| `POST` | `/api/v1/persons` | Crea una persona natural o jurídica |
-| `GET` | `/api/v1/persons` | Lista con paginación y filtros |
-| `GET` | `/api/v1/persons/:id` | Obtiene una persona por UUID |
-| `PUT` | `/api/v1/persons/:id` | Actualiza una persona |
-| `DELETE` | `/api/v1/persons/:id` | Elimina una persona |
+| `POST` | `/persons` | Crea una persona natural o jurídica |
+| `GET` | `/persons` | Lista con paginación y filtros |
+| `GET` | `/persons/:id` | Obtiene una persona por UUID |
+| `PUT` | `/persons/:id` | Actualiza una persona |
+| `DELETE` | `/persons/:id` | Desactiva una persona (borrado lógico) |
 
-Filtros disponibles en el listado: `search`, `personType`, `isActive`, `page` y `limit`.
+Filtros: `search`, `personType`, `isActive`, `page`, `limit`.
 
 ### Empresas
 
 | Método | Ruta | Descripción |
 | --- | --- | --- |
-| `POST` | `/api/v1/companies` | Registra una empresa |
-| `GET` | `/api/v1/companies` | Lista con paginación y filtros |
-| `GET` | `/api/v1/companies/:id` | Obtiene una empresa por UUID |
-| `PUT` | `/api/v1/companies/:id` | Actualiza una empresa |
-| `DELETE` | `/api/v1/companies/:id` | Desactiva una empresa (borrado lógico) |
+| `POST` | `/companies` | Registra una empresa |
+| `GET` | `/companies` | Lista con paginación y filtros |
+| `GET` | `/companies/:id` | Obtiene una empresa por UUID |
+| `PUT` | `/companies/:id` | Actualiza una empresa |
+| `DELETE` | `/companies/:id` | Desactiva una empresa (borrado lógico) |
 
-Filtros disponibles en el listado: `search`, `isActive`, `page` y `limit`.
+Filtros: `search`, `isActive`, `page`, `limit`.
 
 ### Sucursales
 
 | Método | Ruta | Descripción |
 | --- | --- | --- |
-| `POST` | `/api/v1/branches` | Registra una sucursal de una empresa |
-| `GET` | `/api/v1/branches` | Lista con paginación y filtros |
-| `GET` | `/api/v1/branches/:id` | Obtiene una sucursal por UUID |
-| `PUT` | `/api/v1/branches/:id` | Actualiza una sucursal |
-| `DELETE` | `/api/v1/branches/:id` | Desactiva una sucursal (borrado lógico) |
+| `POST` | `/branches` | Registra una sucursal de una empresa |
+| `GET` | `/branches` | Lista con paginación y filtros |
+| `GET` | `/branches/:id` | Obtiene una sucursal por UUID |
+| `PUT` | `/branches/:id` | Actualiza una sucursal |
+| `DELETE` | `/branches/:id` | Desactiva una sucursal (borrado lógico) |
 
-Filtros disponibles en el listado: `companyId`, `search`, `isActive`, `page` y `limit`.
-El código de sucursal es único por empresa y las respuestas incluyen la empresa asociada.
+Filtros: `companyId`, `search`, `isActive`, `page`, `limit`.
 
-### Migraciones
+### Ejemplos
 
-El CLI de TypeORM se ejecuta con `tsx` (no con `ts-node`), porque `ts-node`
-falla al resolver los imports `.js` de los paquetes de Nest en ESM.
+Registrar una empresa:
+
+```bash
+curl -X POST http://localhost:3000/api/v1/companies \
+  -H "Content-Type: application/json" \
+  -d '{
+    "code": "BOOT",
+    "legalName": "BootService S.R.L.",
+    "taxId": "1234567890",
+    "email": "contacto@bootservice.com"
+  }'
+```
+
+Registrar una sucursal:
+
+```bash
+curl -X POST http://localhost:3000/api/v1/branches \
+  -H "Content-Type: application/json" \
+  -d '{
+    "companyId": "<uuid-de-la-empresa>",
+    "code": "SUC-01",
+    "name": "Sucursal Central",
+    "address": "Av. Arce 1234, La Paz"
+  }'
+```
+
+Listar con paginación y búsqueda:
+
+```bash
+curl "http://localhost:3000/api/v1/companies?search=boot&isActive=true&page=1&limit=20"
+```
+
+---
+
+## ⚙️ Requisitos
+
+- **Node.js 22 o superior** (probado con Node 26).
+- **pnpm 12** (el proyecto es un workspace de pnpm).
+- **PostgreSQL 14 o superior** en ejecución.
+
+---
+
+## 🛠️ Instalación y ejecución
+
+### 1. Instalar dependencias
+
+Desde la raíz del monorepo:
+
+```bash
+pnpm install
+```
+
+### 2. Configurar variables de entorno
+
+Copia el archivo de ejemplo y ajusta los datos de PostgreSQL:
+
+```bash
+cd apps/api
+cp .env.example .env
+```
+
+| Variable | Descripción | Ejemplo |
+| --- | --- | --- |
+| `APP_NAME` | Nombre de la aplicación | `BootService` |
+| `APP_PORT` | Puerto HTTP de la API | `3000` |
+| `NODE_ENV` | Entorno de ejecución | `development` |
+| `DB_HOST` | Host de PostgreSQL | `localhost` |
+| `DB_PORT` | Puerto de PostgreSQL | `5432` |
+| `DB_USERNAME` | Usuario de la base de datos | `postgres` |
+| `DB_PASSWORD` | Contraseña de la base de datos | `********` |
+| `DB_DATABASE` | Nombre de la base de datos | `bd_bootservice` |
+
+### 3. Crear la base de datos
+
+```bash
+createdb bd_bootservice
+```
+
+### 4. Aplicar las migraciones
+
+```bash
+pnpm migration:run
+```
+
+### 5. Iniciar el servidor
+
+```bash
+# desarrollo
+pnpm start
+
+# modo watch
+pnpm start:dev
+
+# depuración
+pnpm start:debug
+```
+
+La API queda disponible en `http://localhost:3000/api/v1` y la documentación en
+`http://localhost:3000/docs`.
+
+---
+
+## 🗄️ Base de datos y migraciones
+
+La base de datos se gestiona **solo con migraciones** (`synchronize: false`). El CLI de
+TypeORM se ejecuta con **`tsx`** porque `ts-node` falla al resolver los imports `.js`
+de los paquetes de Nest en ESM.
 
 ```bash
 # Aplicar las migraciones pendientes
-$ pnpm migration:run
+pnpm migration:run
 
 # Ver el estado de las migraciones
-$ pnpm migration:show
+pnpm migration:show
 
 # Generar una migración comparando las entidades con la base de datos
-$ pnpm migration:generate src/database/migrations/NombreDeLaMigracion
+pnpm migration:generate src/database/migrations/NombreDeLaMigracion
 
 # Revertir la última migración
-$ pnpm migration:revert
+pnpm migration:revert
 ```
 
-Luego inicia el servidor:
+Migraciones incluidas:
+
+| Migración | Descripción |
+| --- | --- |
+| `CreatePersons` | Crea la tabla `persons`. |
+| `AddCompanies` | Crea la tabla `companies` con sus índices y checks. |
+| `AddBranches` | Crea la tabla `branches` con FK a `companies`. |
+
+---
+
+## 🧪 Pruebas y calidad
 
 ```bash
-$ pnpm start:dev
+# Pruebas unitarias
+pnpm test
+
+# Pruebas en modo watch
+pnpm test:watch
+
+# Cobertura
+pnpm test:cov
+
+# Pruebas e2e
+pnpm test:e2e
+
+# Linter (Oxlint con información de tipos)
+pnpm lint
+
+# Formato (Prettier)
+pnpm format
 ```
 
+Estado actual:
 
-## Project setup
+| Comprobación | Resultado |
+| --- | --- |
+| `pnpm build` | ✅ Compila sin errores |
+| `pnpm test` | ✅ 18 pruebas unitarias aprobadas |
+| `pnpm lint` | ✅ 0 advertencias, 0 errores |
+
+---
+
+## 🚀 Despliegue
 
 ```bash
-$ pnpm install
+# Compilar a dist/
+pnpm build
+
+# Ejecutar la build de producción
+pnpm start:prod
 ```
 
-## Compile and run the project
+También se puede desplegar con **NestJS Mau**:
 
 ```bash
-# development
-$ pnpm run start
-
-# watch mode
-$ pnpm run start:dev
-
-# production mode
-$ pnpm run start:prod
+pnpm deploy
 ```
 
-## Run tests
+---
+
+## 📈 Observabilidad (opcional)
+
+Para producción se puede integrar [NestJS Observe](https://observe.nestjs.com), que añade
+trazas, métricas, logs y seguimiento de errores con una sola dependencia:
 
 ```bash
-# unit tests
-$ pnpm run test
-
-# e2e tests
-$ pnpm run test:e2e
-
-# test coverage
-$ pnpm run test:cov
+npx @nestjs/observe link
 ```
 
-## Deployment
+El comando instala `@nestjs/observe`, lo conecta en `AppModule` y `main.ts`, y escribe
+`OBSERVE_APP_KEY` y `OBSERVE_APP_SECRET` en `.env`.
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+---
 
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+## 📐 Convenciones del proyecto
 
-```bash
-$ pnpm install -g @nestjs/mau
-$ mau deploy
-```
+- **ESM**: `"type": "module"` y imports relativos con extensión `.js`.
+- **Migraciones**: nunca usar `synchronize`; todo cambio de esquema pasa por una migración.
+- **Borrado lógico**: los recursos se desactivan con `is_active`, no se eliminan físicamente.
+- **Validación**: los DTOs validan y transforman la entrada; los servicios aplican las reglas de negocio.
+- **Errores HTTP**: `NotFoundException` (404) para recursos inexistentes y `ConflictException`
+  (409) para duplicados.
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+---
 
-## Observability
+## 📄 Licencia
 
-In production applications, observability is essential for understanding how your system behaves, detecting issues early, and maintaining reliable performance.
-
-[NestJS Observe](https://observe.nestjs.com) automatically instruments your NestJS application, giving you deep visibility into your system with minimal setup:
-
-- **Distributed tracing:** Follow requests across services and understand how they flow through your system.
-- **Waterfall analysis:** Visualize request execution and identify slow operations, bottlenecks, and unexpected delays.
-- **Performance analysis:** Analyze application performance in real time and quickly pinpoint areas that need optimization.
-- **Metrics:** Track key application and infrastructure metrics to understand system health and performance trends.
-- **Logging:** Centralize and correlate logs with traces and other telemetry to make debugging easier.
-- **Error tracking:** Detect errors quickly and investigate their root causes with the surrounding context.
-- **SLA monitoring:** Track service-level objectives and identify when your application is approaching or exceeding defined thresholds.
-- **Alarms and alerts:** Set up alerts for critical errors, performance degradation, SLA violations, and other anomalies so your team can react quickly.
-
-To add it to this project, run this and approve the code it prints at [observe.nestjs.com/link](https://observe.nestjs.com/link) - signing up for free if you have no account:
-
-```bash
-$ npx @nestjs/observe link
-```
-
-It installs `@nestjs/observe`, wires it into `AppModule` and `main.ts`, and writes the app key and secret into `.env`, which every `nest start` script (`start`, `start:dev`, `start:debug`) then loads. In production, set `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in the environment instead.
-
-Or do it by hand:
-
-```bash
-$ pnpm install @nestjs/observe
-```
-
-Then follow the [setup guide](https://docs.nestjs.com/observability/sdk) - it takes a single import and an app key.
-
-The free plan needs no payment details and covers 300,000 events a month. You can also browse the [live demo](https://www.observe-demo.nestjs.com/dashboard) first - the whole dashboard over a busy service's data, with nothing to install.
-
-## Resources
-
-Check out a few resources that may come in handy when working with NestJS:
-
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Auto-instrument your application with [NestJS Observe](https://observe.nestjs.com). Distributed tracing, metrics, and logging made easy. Error tracking and performance monitoring for your NestJS applications.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
-
-## Support
-
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
-
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+Proyecto privado — **UNLICENSED**. Todos los derechos reservados.
