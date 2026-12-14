@@ -49,17 +49,39 @@ export class PersonsService {
     async findAll(
         query: FindPersonsQueryDto = {},
     ): Promise<PaginatedPersonsDto> {
-        const page = query.page ?? 1;
-        const limit = query.limit ?? 20;
 
-        const [data, total] = await this.repository.findAndCount({
-            where: this.buildFilters(query),
-            order: { createdAt: 'DESC' },
-            skip: (page - 1) * limit,
-            take: limit,
-        });
+        try {
 
-        return { data, total, page, limit };
+            const page = query.page ?? 1;
+            const limit = query.limit ?? 20;
+
+            const filters = this.buildFilters(query);
+
+            console.log('Parámetros:', query);
+            console.log('Filtros:', filters);
+
+            const [data, total] = await this.repository.findAndCount({
+                where: filters,
+                order: {
+                    createdAt: 'DESC',
+                },
+                skip: (page - 1) * limit,
+                take: limit,
+            });
+
+            return {
+                data,
+                total,
+                page,
+                limit,
+            };
+
+        } catch (error) {
+
+            console.error('ERROR AL LISTAR PERSONAS:', error);
+
+            throw error;
+        }
     }
 
     async findOne(id: string): Promise<Person> {
@@ -82,10 +104,22 @@ export class PersonsService {
         return this.repository.save(person);
     }
 
-    async remove(id: string): Promise<void> {
+    // Eliminacion Fisica de la Persona en la DB
+/*    async remove(id: string): Promise<void> {
         const person = await this.findOne(id);
 
         await this.repository.remove(person);
+    }
+    */
+
+    // Elimincion Logica de la Persona en la DB
+    async remove(id: string): Promise<void> {
+
+        const person = await this.findOne(id);
+
+        person.isActive = false;
+
+        await this.repository.save(person);
     }
 
     private buildFilters(

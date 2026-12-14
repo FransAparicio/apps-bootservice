@@ -1,0 +1,89 @@
+@import "tailwindcss";
+
+@theme {
+    --color-brand-50: #edf5ed;
+    --color-brand-100: #dcebdc;
+    --color-brand-200: #b9d7bb;
+    --color-brand-300: #91bd94;
+    --color-brand-400: #65a469;
+    --color-brand-500: #3e8545;
+    --color-brand-600: #2f7837;
+    --color-brand-700: #236929;
+    --color-brand-800: #17491f;
+    --color-brand-900: #0e3113;
+
+    --color-accent-red: #a6222b;
+    --color-accent-gold: #d5a13a;
+}
+
+:root {
+    font-family: Inter, "Segoe UI", system-ui, sans-serif;
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html {
+    min-width: 320px;
+    scroll-behavior: smooth;
+}
+
+body {
+    margin: 0;
+    min-width: 320px;
+    min-height: 100vh;
+    background: #f4f7f4;
+    color: #1e293b;
+}
+
+button,
+input,
+select,
+textarea {
+    font: inherit;
+}
+
+button {
+    cursor: pointer;
+}
+
+button:disabled {
+    cursor: not-allowed;
+}
+
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+button:focus-visible {
+    outline: 2px solid #236929;
+    outline-offset: 2px;
+}
+
+::selection {
+    background: #dcebdc;
+    color: #17491f;
+}
+
+/* Scrollbar discreta */
+::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #cbd5cb;
+    border-radius: 20px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #91bd94;
+}
