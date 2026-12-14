@@ -1,8 +1,8 @@
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
-import axios from 'axios';
 
 import api from '../services/api';
+import { getApiErrorMessage } from '../services/errors';
 
 import type {
     Person,
@@ -30,26 +30,6 @@ export const usePersonsStore = defineStore('persons', () => {
     const loading = ref(false);
 
     const error = ref('');
-
-    function getErrorMessage(exception: unknown): string {
-
-        if (axios.isAxiosError(exception)) {
-
-            if (!exception.response) {
-                return 'No se pudo conectar con la API. Verifica que el servidor esté en ejecución.';
-            }
-
-            const message = exception.response?.data?.message;
-
-            if (Array.isArray(message)) {
-                return message.join(', ');
-            }
-
-            return message || exception.message;
-        }
-
-        return 'Ocurrió un error inesperado.';
-    }
 
     // LISTAR PERSONAS
     async function fetchPersons() {
@@ -86,7 +66,7 @@ export const usePersonsStore = defineStore('persons', () => {
 
         } catch (exception) {
 
-            error.value = getErrorMessage(exception);
+            error.value = getApiErrorMessage(exception);
             throw exception;
 
         } finally {

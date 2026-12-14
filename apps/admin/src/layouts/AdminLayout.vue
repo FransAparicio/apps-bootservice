@@ -6,6 +6,7 @@ import {
     LayoutDashboard,
     Users,
     Building2,
+    Store,
     ShieldCheck,
     Settings,
     Package,
@@ -61,7 +62,11 @@ const navigation = [
                 title: 'Empresas',
                 path: '/companies',
                 icon: Building2,
-                disabled: true,
+            },
+            {
+                title: 'Sucursales',
+                path: '/branches',
+                icon: Store,
             },
             {
                 title: 'Seguridad y accesos',

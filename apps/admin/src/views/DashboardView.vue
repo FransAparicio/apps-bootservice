@@ -7,34 +7,34 @@ import {
     Server,
     ArrowRight,
     UserPlus,
-    Activity,
     Mail,
     RefreshCw,
     Database,
     Layers,
     ChevronRight,
-    UserCheck,
     Clock,
     BookOpen,
     Sparkles,
     Phone,
+    Building2,
+    Store,
 } from 'lucide-vue-next';
 
 import { usePersonsStore } from '../stores/persons';
+import { useCompaniesStore } from '../stores/companies';
+import { useBranchesStore } from '../stores/branches';
 import StatCard from '../components/ui/StatCard.vue';
 import StatusBadge from '../components/ui/StatusBadge.vue';
 
 import type { Person } from '../types/person';
 
 const store = usePersonsStore();
+const companiesStore = useCompaniesStore();
+const branchesStore = useBranchesStore();
 const router = useRouter();
 
 const apiOnline = ref(false);
 const lastSync = ref('—');
-
-const activeOnPage = computed(
-    () => store.persons.filter((person) => person.isActive).length,
-);
 
 const docsUrl = computed(() => {
     const raw = import.meta.env.VITE_API_URL as string | undefined;
@@ -72,15 +72,30 @@ async function loadDashboard(): Promise<void> {
     store.page = 1;
     store.limit = 5;
 
-    try {
-        await store.fetchPersons();
-        apiOnline.value = true;
+    companiesStore.page = 1;
+    companiesStore.limit = 1;
+    companiesStore.search = '';
+    companiesStore.isActive = '';
+
+    branchesStore.page = 1;
+    branchesStore.limit = 1;
+    branchesStore.search = '';
+    branchesStore.companyId = '';
+    branchesStore.isActive = '';
+
+    const results = await Promise.allSettled([
+        store.fetchPersons(),
+        companiesStore.fetchCompanies(),
+        branchesStore.fetchBranches(),
+    ]);
+
+    apiOnline.value = results[0]?.status === 'fulfilled';
+
+    if (apiOnline.value) {
         lastSync.value = new Intl.DateTimeFormat('es-ES', {
             hour: '2-digit',
             minute: '2-digit',
         }).format(new Date());
-    } catch {
-        apiOnline.value = false;
     }
 }
 
@@ -259,12 +274,21 @@ onMounted(loadDashboard);
                 />
 
                 <StatCard
-                    label="Activas en página"
-                    :value="activeOnPage"
-                    :icon="UserCheck"
-                    tone="sky"
-                    :hint="`De ${store.persons.length} registros cargados.`"
-                    :badge="`Pág. ${store.page}`"
+                    label="Empresas registradas"
+                    :value="companiesStore.total"
+                    :icon="Building2"
+                    tone="violet"
+                    hint="Organizaciones en el sistema."
+                    badge="M02"
+                />
+
+                <StatCard
+                    label="Sucursales registradas"
+                    :value="branchesStore.total"
+                    :icon="Store"
+                    tone="amber"
+                    hint="Puntos operativos de las empresas."
+                    badge="M03"
                 />
 
                 <StatCard
@@ -275,15 +299,6 @@ onMounted(loadDashboard);
                     hint="Servicio NestJS · PostgreSQL."
                     :badge="apiOnline ? 'Conectada' : 'Offline'"
                     :badge-tone="apiOnline ? 'success' : 'danger'"
-                />
-
-                <StatCard
-                    label="Registros por consulta"
-                    :value="store.limit"
-                    :icon="Activity"
-                    tone="amber"
-                    hint="Paginación vigente del listado."
-                    badge="Config"
                 />
             </div>
         </section>
@@ -430,6 +445,44 @@ onMounted(loadDashboard);
                                 </span>
                             </span>
                             <ChevronRight :size="15" class="text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-brand-500" />
+                        </button>
+
+                        <button
+                            type="button"
+                            @click="router.push('/companies')"
+                            class="group flex w-full items-center gap-3 rounded-xl border border-slate-200/80 bg-white p-3 text-left transition hover:-translate-y-0.5 hover:border-violet-200 hover:bg-violet-50/40 hover:shadow-md"
+                        >
+                            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-violet-50 text-violet-700 transition group-hover:bg-violet-600 group-hover:text-white">
+                                <Building2 :size="17" />
+                            </span>
+                            <span class="min-w-0 flex-1">
+                                <span class="block text-[12px] font-bold text-slate-800">
+                                    Gestionar empresas
+                                </span>
+                                <span class="block text-[10.5px] text-slate-400">
+                                    {{ companiesStore.total }} empresas registradas
+                                </span>
+                            </span>
+                            <ChevronRight :size="15" class="text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-violet-500" />
+                        </button>
+
+                        <button
+                            type="button"
+                            @click="router.push('/branches')"
+                            class="group flex w-full items-center gap-3 rounded-xl border border-slate-200/80 bg-white p-3 text-left transition hover:-translate-y-0.5 hover:border-teal-200 hover:bg-teal-50/40 hover:shadow-md"
+                        >
+                            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-teal-50 text-teal-700 transition group-hover:bg-teal-600 group-hover:text-white">
+                                <Store :size="17" />
+                            </span>
+                            <span class="min-w-0 flex-1">
+                                <span class="block text-[12px] font-bold text-slate-800">
+                                    Gestionar sucursales
+                                </span>
+                                <span class="block text-[10.5px] text-slate-400">
+                                    {{ branchesStore.total }} sucursales registradas
+                                </span>
+                            </span>
+                            <ChevronRight :size="15" class="text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-teal-500" />
                         </button>
 
                         <a
