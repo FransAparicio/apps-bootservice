@@ -155,14 +155,17 @@ describe('PersonsService', () => {
         );
     });
 
-    it('elimina una persona existente', async () => {
-        const existing = { id: 'uuid' } as Person;
+    it('desactiva una persona existente (eliminación lógica)', async () => {
+        const existing = { id: 'uuid', isActive: true } as Person;
 
         repository.findOneBy.mockResolvedValue(existing);
-        repository.remove.mockResolvedValue(existing);
+        repository.save.mockImplementation(async (person: Person) => person);
 
         await service.remove('uuid');
 
-        expect(repository.remove).toHaveBeenCalledWith(existing);
+        expect(repository.save).toHaveBeenCalledWith(
+            expect.objectContaining({ id: 'uuid', isActive: false }),
+        );
+        expect(repository.remove).not.toHaveBeenCalled();
     });
 });

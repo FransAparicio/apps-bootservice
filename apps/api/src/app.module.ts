@@ -7,6 +7,8 @@ import { AppService } from './app.service.js';
 
 import { dataSourceOptions } from './database/data-source.js';
 import { PersonsModule } from './modules/persons/persons.module.js';
+import { CompaniesModule } from './modules/organization/companies/companies.module.js';
+import { BranchesModule } from './modules/organization/branches/branches.module.js';
 
 @Module({
     imports: [
@@ -17,7 +19,10 @@ import { PersonsModule } from './modules/persons/persons.module.js';
 
         TypeOrmModule.forRoot(dataSourceOptions),
 
+        // Módulos del sistema
         PersonsModule,
+        CompaniesModule,
+        BranchesModule,
     ],
 
     controllers: [AppController],

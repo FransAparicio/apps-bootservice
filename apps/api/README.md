@@ -43,10 +43,48 @@
 
 Filtros disponibles en el listado: `search`, `personType`, `isActive`, `page` y `limit`.
 
-Antes de arrancar la API, aplica las migraciones:
+### Empresas
+
+| Método | Ruta | Descripción |
+| --- | --- | --- |
+| `POST` | `/api/v1/companies` | Registra una empresa |
+| `GET` | `/api/v1/companies` | Lista con paginación y filtros |
+| `GET` | `/api/v1/companies/:id` | Obtiene una empresa por UUID |
+| `PUT` | `/api/v1/companies/:id` | Actualiza una empresa |
+| `DELETE` | `/api/v1/companies/:id` | Desactiva una empresa (borrado lógico) |
+
+Filtros disponibles en el listado: `search`, `isActive`, `page` y `limit`.
+
+### Sucursales
+
+| Método | Ruta | Descripción |
+| --- | --- | --- |
+| `POST` | `/api/v1/branches` | Registra una sucursal de una empresa |
+| `GET` | `/api/v1/branches` | Lista con paginación y filtros |
+| `GET` | `/api/v1/branches/:id` | Obtiene una sucursal por UUID |
+| `PUT` | `/api/v1/branches/:id` | Actualiza una sucursal |
+| `DELETE` | `/api/v1/branches/:id` | Desactiva una sucursal (borrado lógico) |
+
+Filtros disponibles en el listado: `companyId`, `search`, `isActive`, `page` y `limit`.
+El código de sucursal es único por empresa y las respuestas incluyen la empresa asociada.
+
+### Migraciones
+
+El CLI de TypeORM se ejecuta con `tsx` (no con `ts-node`), porque `ts-node`
+falla al resolver los imports `.js` de los paquetes de Nest en ESM.
 
 ```bash
+# Aplicar las migraciones pendientes
 $ pnpm migration:run
+
+# Ver el estado de las migraciones
+$ pnpm migration:show
+
+# Generar una migración comparando las entidades con la base de datos
+$ pnpm migration:generate src/database/migrations/NombreDeLaMigracion
+
+# Revertir la última migración
+$ pnpm migration:revert
 ```
 
 Luego inicia el servidor:
