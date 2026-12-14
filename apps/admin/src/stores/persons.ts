@@ -35,6 +35,10 @@ export const usePersonsStore = defineStore('persons', () => {
 
         if (axios.isAxiosError(exception)) {
 
+            if (!exception.response) {
+                return 'No se pudo conectar con la API. Verifica que el servidor esté en ejecución.';
+            }
+
             const message = exception.response?.data?.message;
 
             if (Array.isArray(message)) {
@@ -107,7 +111,7 @@ export const usePersonsStore = defineStore('persons', () => {
         payload: PersonPayload,
     ) {
 
-        await api.patch(`/persons/${id}`, payload);
+        await api.put(`/persons/${id}`, payload);
 
         await fetchPersons();
     }

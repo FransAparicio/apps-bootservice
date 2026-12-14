@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref, computed } from 'vue';
-
+import { computed, onMounted, ref } from 'vue';
 import Swal from 'sweetalert2';
 
 import {
@@ -15,609 +14,799 @@ import {
     FileText,
     Mail,
     Phone,
+    SlidersHorizontal,
+    Layers,
+    RotateCcw,
+    UserRound,
+    Activity,
 } from 'lucide-vue-next';
 
 import { usePersonsStore } from '../stores/persons';
-
 import PersonFormModal from '../components/PersonFormModal.vue';
+import BaseInput from '../components/ui/BaseInput.vue';
+import BaseSelect from '../components/ui/BaseSelect.vue';
+import StatCard from '../components/ui/StatCard.vue';
+import StatusBadge from '../components/ui/StatusBadge.vue';
 
-import type {
-    Person,
-    PersonPayload,
-} from '../types/person';
+import type { Person, PersonPayload, PersonType } from '../types/person';
+import type { SelectOption } from '../types/ui';
 
 const store = usePersonsStore();
 
 const modalOpen = ref(false);
-
+const saving = ref(false);
 const editingPerson = ref<Person | null>(null);
 
+const personTypeOptions: SelectOption[] = [
+    { label: 'Todos los tipos', value: '' },
+    { label: 'Persona natural', value: 'NATURAL' },
+    { label: 'Persona jurídica', value: 'LEGAL' },
+];
+
+const statusOptions: SelectOption[] = [
+    { label: 'Todos los estados', value: '' },
+    { label: 'Solo activos', value: true },
+    { label: 'Solo inactivos', value: false },
+];
+
+const personTypeModel = computed<string | number | boolean | null>({
+    get: () => store.personType,
+    set: (value) => {
+        store.personType = (value ?? '') as PersonType | '';
+        void applyFilters();
+    },
+});
+
+const statusModel = computed<string | number | boolean | null>({
+    get: () => store.isActive,
+    set: (value) => {
+        store.isActive = typeof value === 'boolean' ? value : '';
+        void applyFilters();
+    },
+});
+
 const totalPages = computed(() =>
-    Math.max(1, Math.ceil(store.total / store.limit))
+    Math.max(1, Math.ceil(store.total / store.limit)),
 );
 
-function personName(person: Person) {
+const firstRecord = computed(() =>
+    store.total === 0 ? 0 : (store.page - 1) * store.limit + 1,
+);
 
+const lastRecord = computed(() =>
+    Math.min(store.page * store.limit, store.total),
+);
+
+const activeFilterCount = computed(
+    () =>
+        [
+            store.search.trim(),
+            store.personType,
+            store.isActive !== '' ? String(store.isActive) : '',
+        ].filter(Boolean).length,
+);
+
+const pageNumbers = computed<(number | '...')[]>(() => {
+    const total = totalPages.value;
+    const current = store.page;
+
+    if (total <= 7) {
+        return Array.from({ length: total }, (_, index) => index + 1);
+    }
+
+    const pages: (number | '...')[] = [1];
+
+    const start = Math.max(2, current - 1);
+    const end = Math.min(total - 1, current + 1);
+
+    if (start > 2) {
+        pages.push('...');
+    }
+
+    for (let page = start; page <= end; page += 1) {
+        pages.push(page);
+    }
+
+    if (end < total - 1) {
+        pages.push('...');
+    }
+
+    pages.push(total);
+
+    return pages;
+});
+
+function personName(person: Person): string {
     if (person.personType === 'LEGAL') {
         return person.businessName || 'Sin razón social';
     }
 
-    return `${person.firstName ?? ''} ${person.lastName ?? ''}`.trim();
+    return `${person.firstName ?? ''} ${person.lastName ?? ''}`.trim() || 'Sin nombre';
 }
 
-function openCreate() {
+function initials(person: Person): string {
+    return personName(person).trim().charAt(0).toUpperCase() || '?';
+}
 
+function openCreate(): void {
     editingPerson.value = null;
-
     modalOpen.value = true;
 }
 
-function openEdit(person: Person) {
-
+function openEdit(person: Person): void {
     editingPerson.value = person;
-
     modalOpen.value = true;
 }
 
-async function savePerson(payload: PersonPayload) {
+async function savePerson(payload: PersonPayload): Promise<void> {
+    saving.value = true;
 
     try {
-
         if (editingPerson.value) {
-
-            await store.updatePerson(
-                editingPerson.value.id,
-                payload,
-            );
+            await store.updatePerson(editingPerson.value.id, payload);
 
             await Swal.fire({
                 icon: 'success',
                 title: 'Cambios guardados',
                 text: 'La información se actualizó correctamente.',
-                confirmButtonColor: '#059669',
+                confirmButtonColor: '#0c6444',
             });
-
         } else {
-
             await store.createPerson(payload);
 
             await Swal.fire({
                 icon: 'success',
                 title: 'Persona registrada',
                 text: 'El registro se creó correctamente.',
-                confirmButtonColor: '#059669',
+                confirmButtonColor: '#0c6444',
             });
         }
 
         modalOpen.value = false;
-
         editingPerson.value = null;
-
     } catch {
-
-        Swal.fire({
+        await Swal.fire({
             icon: 'error',
             title: 'No se pudo guardar',
             text: store.error || 'Ocurrió un error al procesar la solicitud.',
-            confirmButtonColor: '#059669',
+            confirmButtonColor: '#0c6444',
         });
+    } finally {
+        saving.value = false;
     }
 }
 
-async function deactivatePerson(person: Person) {
-
+async function deactivatePerson(person: Person): Promise<void> {
     const result = await Swal.fire({
-
         title: '¿Desactivar persona?',
-
         text: `Se desactivará el registro de ${personName(person)}. Sus datos históricos se conservarán.`,
-
         icon: 'warning',
-
         showCancelButton: true,
-
         confirmButtonText: 'Sí, desactivar',
-
         cancelButtonText: 'Cancelar',
-
-        confirmButtonColor: '#dc2626',
-
+        confirmButtonColor: '#b91c1c',
         cancelButtonColor: '#64748b',
-
         reverseButtons: true,
     });
 
     if (!result.isConfirmed) return;
 
     try {
-
         await store.deletePerson(person.id);
 
         await Swal.fire({
             icon: 'success',
             title: 'Registro desactivado',
             text: 'La persona fue desactivada correctamente.',
-            confirmButtonColor: '#059669',
+            confirmButtonColor: '#0c6444',
         });
-
     } catch {
-
-        Swal.fire({
+        await Swal.fire({
             icon: 'error',
             title: 'No se pudo desactivar',
             text: store.error || 'Ocurrió un error al procesar la solicitud.',
+            confirmButtonColor: '#0c6444',
         });
     }
 }
 
-async function applyFilters() {
-
+async function applyFilters(): Promise<void> {
     store.page = 1;
 
     try {
         await store.fetchPersons();
     } catch {
-        Swal.fire('Error', store.error, 'error');
+        await Swal.fire('Error', store.error, 'error');
     }
 }
 
-async function changePage(newPage: number) {
-
-    if (newPage < 1 || newPage > totalPages.value) return;
+async function changePage(newPage: number): Promise<void> {
+    if (
+        newPage < 1 ||
+        newPage > totalPages.value ||
+        store.loading
+    ) {
+        return;
+    }
 
     store.page = newPage;
 
     try {
         await store.fetchPersons();
     } catch {
-        Swal.fire('Error', store.error, 'error');
+        await Swal.fire('Error', store.error, 'error');
     }
 }
 
-async function refresh() {
-
+async function refresh(): Promise<void> {
     try {
         await store.fetchPersons();
     } catch {
-        Swal.fire('Error', store.error, 'error');
+        await Swal.fire('Error', store.error, 'error');
     }
 }
 
-onMounted(async () => {
+async function clearFilters(): Promise<void> {
+    store.search = '';
+    store.personType = '';
+    store.isActive = '';
+    store.page = 1;
+    await refresh();
+}
 
+onMounted(async () => {
     store.page = 1;
     store.limit = 5;
 
     try {
         await store.fetchPersons();
     } catch {
-        Swal.fire({
+        await Swal.fire({
             icon: 'error',
             title: 'Error de conexión',
             text: store.error,
+            confirmButtonColor: '#0c6444',
         });
     }
 });
 </script>
 
 <template>
-
     <div class="space-y-6">
-
-        <!-- ENCABEZADO -->
-        <section class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-
-            <div>
-
-                <div class="flex items-center gap-2 text-xs text-slate-400">
-                    <span>Administración</span>
-                    <span>/</span>
-                    <span class="font-semibold text-emerald-600">
-                        Personas
-                    </span>
+        <!-- ================= ENCABEZADO ================= -->
+        <section class="animate-fade-up flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <div class="flex items-start gap-3.5">
+                <div class="icon-tile h-12 w-12 shrink-0">
+                    <Users :size="22" />
                 </div>
 
-                <h1 class="mt-2 text-2xl font-bold text-slate-800">
-                    Gestión de personas
-                </h1>
-
-                <p class="mt-1 text-sm text-slate-500">
-                    Administra personas naturales y jurídicas.
-                </p>
-
-            </div>
-
-            <button
-                @click="openCreate"
-                class="flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-emerald-600/20 transition hover:bg-emerald-700"
-            >
-                <Plus :size="19" />
-
-                Nueva persona
-            </button>
-
-        </section>
-
-        <!-- TARJETAS -->
-        <section class="grid gap-4 sm:grid-cols-2">
-
-            <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-
-                <div class="flex items-center justify-between">
-
-                    <div>
-                        <p class="text-sm text-slate-500">
-                            Total de registros
-                        </p>
-
-                        <h3 class="mt-2 text-3xl font-bold text-slate-800">
-                            {{ store.total }}
-                        </h3>
+                <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-1.5 text-[9.5px] font-bold uppercase tracking-[0.14em] text-slate-400">
+                        <span>Administración</span>
+                        <ChevronRight :size="11" class="text-slate-300" />
+                        <span>Núcleo del sistema</span>
+                        <ChevronRight :size="11" class="text-slate-300" />
+                        <span class="text-brand-600">Personas</span>
                     </div>
 
-                    <div class="rounded-xl bg-emerald-50 p-4 text-emerald-600">
-                        <Users :size="25" />
-                    </div>
+                    <h1 class="mt-1.5 text-[1.6rem] font-extrabold tracking-tight text-slate-900 sm:text-[1.85rem]">
+                        Gestión de personas
+                    </h1>
 
-                </div>
-
-            </div>
-
-            <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-
-                <div class="flex items-center justify-between">
-
-                    <div>
-                        <p class="text-sm text-slate-500">
-                            Registros por página
-                        </p>
-
-                        <h3 class="mt-2 text-3xl font-bold text-slate-800">
-                            {{ store.limit }}
-                        </h3>
-                    </div>
-
-                    <div class="rounded-xl bg-blue-50 p-4 text-blue-600">
-                        <FileText :size="25" />
-                    </div>
-
-                </div>
-
-            </div>
-
-        </section>
-
-        <!-- TABLA -->
-        <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-
-            <!-- FILTROS -->
-            <div class="space-y-4 border-b border-slate-100 p-5">
-
-                <div>
-                    <h2 class="font-bold text-slate-800">
-                        Listado de personas
-                    </h2>
-
-                    <p class="mt-1 text-xs text-slate-400">
-                        Consulta, busca y administra los registros.
+                    <p class="mt-1 text-[12.5px] text-slate-500">
+                        Administra personas naturales y jurídicas en un solo lugar.
                     </p>
                 </div>
-
-                <div class="grid gap-3 md:grid-cols-4">
-
-                    <!-- BUSCADOR -->
-                    <div class="relative md:col-span-2">
-
-                        <Search
-                            class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-                            :size="18"
-                        />
-
-                        <input
-                            v-model="store.search"
-                            @keyup.enter="applyFilters"
-                            type="search"
-                            placeholder="Buscar nombre, documento o correo..."
-                            class="w-full rounded-xl border border-slate-200 py-3 pl-10 pr-4 text-sm outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10"
-                        />
-
-                    </div>
-
-                    <!-- TIPO -->
-                    <select
-                        v-model="store.personType"
-                        @change="applyFilters"
-                        class="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600 outline-none focus:border-emerald-500"
-                    >
-                        <option value="">Todos los tipos</option>
-                        <option value="NATURAL">Persona natural</option>
-                        <option value="LEGAL">Persona jurídica</option>
-                    </select>
-
-                    <!-- ESTADO -->
-                    <select
-                        v-model="store.isActive"
-                        @change="applyFilters"
-                        class="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600 outline-none focus:border-emerald-500"
-                    >
-                        <option value="">Todos los estados</option>
-                        <option :value="true">Activos</option>
-                        <option :value="false">Inactivos</option>
-                    </select>
-
-                </div>
-
-                <div class="flex justify-end">
-
-                    <button
-                        @click="refresh"
-                        class="flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold text-slate-500 hover:bg-slate-100"
-                    >
-                        <RefreshCw :size="15" />
-                        Actualizar listado
-                    </button>
-
-                </div>
-
             </div>
 
-            <!-- TABLA RESPONSIVE -->
-            <div class="overflow-x-auto">
+            <div class="flex shrink-0 items-center gap-2">
+                <button
+                    type="button"
+                    :disabled="store.loading"
+                    @click="refresh"
+                    class="btn btn-secondary"
+                >
+                    <RefreshCw
+                        :size="15"
+                        :class="store.loading ? 'animate-spin' : ''"
+                    />
+                    <span class="hidden sm:inline">Actualizar</span>
+                </button>
 
-                <table class="w-full min-w-[850px] text-left">
+                <button
+                    type="button"
+                    @click="openCreate"
+                    class="btn btn-primary"
+                >
+                    <Plus :size="17" />
+                    Nueva persona
+                </button>
+            </div>
+        </section>
 
-                    <thead class="bg-slate-50">
+        <!-- ================= INDICADORES ================= -->
+        <section class="animate-fade-up grid gap-4 sm:grid-cols-2 xl:grid-cols-4" style="animation-delay: 60ms">
+            <StatCard
+                label="Total de registros"
+                :value="store.total"
+                :icon="Users"
+                tone="brand"
+                hint="Personas activas e inactivas."
+            />
 
-                        <tr class="text-xs uppercase tracking-wider text-slate-500">
+            <StatCard
+                label="Registros visibles"
+                :value="store.persons.length"
+                :icon="FileText"
+                tone="sky"
+                hint="En la página consultada."
+            />
 
-                            <th class="px-6 py-4 font-semibold">
-                                Persona
-                            </th>
+            <StatCard
+                label="Página actual"
+                :value="`${store.page} / ${totalPages}`"
+                :icon="Layers"
+                tone="amber"
+                hint="Navegación del listado."
+            />
 
-                            <th class="px-6 py-4 font-semibold">
-                                Documento
-                            </th>
+            <StatCard
+                label="Registros por página"
+                :value="store.limit"
+                :icon="Activity"
+                tone="violet"
+                hint="Configuración de paginación."
+                :badge="activeFilterCount ? `${activeFilterCount} filtros` : 'Sin filtros'"
+                :badge-tone="activeFilterCount ? 'success' : 'neutral'"
+            />
+        </section>
 
-                            <th class="px-6 py-4 font-semibold">
-                                Contacto
-                            </th>
+        <!-- ================= FILTROS ================= -->
+        <section class="card animate-fade-up overflow-hidden" style="animation-delay: 110ms">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-gradient-to-r from-slate-50/80 via-white to-brand-50/30 px-5 py-4">
+                <div class="flex items-center gap-3">
+                    <div class="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-50 text-brand-700 ring-1 ring-brand-100">
+                        <SlidersHorizontal :size="16" />
+                    </div>
+                    <div>
+                        <h2 class="text-[13px] font-extrabold text-slate-900">
+                            Filtros de búsqueda
+                        </h2>
+                        <p class="mt-0.5 text-[11px] text-slate-400">
+                            Los filtros se aplican automáticamente.
+                        </p>
+                    </div>
+                </div>
 
-                            <th class="px-6 py-4 font-semibold">
-                                Tipo
-                            </th>
+                <div class="flex items-center gap-2">
+                    <span
+                        v-if="activeFilterCount"
+                        class="badge badge-success"
+                    >
+                        {{ activeFilterCount }} activos
+                    </span>
 
-                            <th class="px-6 py-4 font-semibold">
-                                Estado
-                            </th>
+                    <button
+                        type="button"
+                        :disabled="store.loading"
+                        @click="clearFilters"
+                        class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-500 transition hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700 disabled:opacity-50"
+                    >
+                        <RotateCcw :size="13" />
+                        Limpiar
+                    </button>
+                </div>
+            </div>
 
-                            <th class="px-6 py-4 text-right font-semibold">
-                                Acciones
-                            </th>
+            <div class="grid gap-4 p-5 lg:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)_minmax(0,1fr)]">
+                <BaseInput
+                    v-model="store.search"
+                    label="Buscar persona"
+                    :icon="Search"
+                    type="search"
+                    placeholder="Nombre, documento o correo..."
+                    autocomplete="off"
+                    @keyup.enter="applyFilters"
+                />
 
+                <div>
+                    <label class="label">Tipo de persona</label>
+                    <BaseSelect
+                        v-model="personTypeModel"
+                        :options="personTypeOptions"
+                        :icon="UserRound"
+                        aria-label="Filtrar por tipo de persona"
+                    />
+                </div>
+
+                <div>
+                    <label class="label">Estado</label>
+                    <BaseSelect
+                        v-model="statusModel"
+                        :options="statusOptions"
+                        :icon="Activity"
+                        aria-label="Filtrar por estado"
+                    />
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= LISTADO ================= -->
+        <section class="card animate-fade-up overflow-hidden" style="animation-delay: 160ms">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
+                <div class="flex items-center gap-3">
+                    <div class="icon-tile h-9 w-9">
+                        <FileText :size="17" />
+                    </div>
+                    <div>
+                        <h2 class="text-[13px] font-extrabold text-slate-900">
+                            Listado de personas
+                        </h2>
+                        <p class="mt-0.5 text-[11px] text-slate-400">
+                            Consulta, busca y administra los registros.
+                        </p>
+                    </div>
+                </div>
+
+                <span class="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[10px] font-bold text-slate-500">
+                    {{ store.total }} registros
+                </span>
+            </div>
+
+            <!-- TABLA ESCRITORIO -->
+            <div class="hidden overflow-x-auto md:block">
+                <table class="table-premium w-full min-w-[880px] text-left">
+                    <thead>
+                        <tr>
+                            <th class="px-6 py-3.5">Persona</th>
+                            <th class="px-6 py-3.5">Documento</th>
+                            <th class="px-6 py-3.5">Contacto</th>
+                            <th class="px-6 py-3.5">Tipo</th>
+                            <th class="px-6 py-3.5">Estado</th>
+                            <th class="px-6 py-3.5 text-right">Acciones</th>
                         </tr>
-
                     </thead>
 
                     <tbody class="divide-y divide-slate-100">
+                        <!-- Cargando -->
+                        <template v-if="store.loading">
+                            <tr v-for="index in 5" :key="`skeleton-${index}`">
+                                <td class="px-6 py-4">
+                                    <div class="flex items-center gap-3">
+                                        <div class="skeleton h-10 w-10 rounded-xl" />
+                                        <div class="space-y-2">
+                                            <div class="skeleton h-3 w-36" />
+                                            <div class="skeleton h-2.5 w-28" />
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="px-6 py-4">
+                                    <div class="space-y-2">
+                                        <div class="skeleton h-3 w-24" />
+                                        <div class="skeleton h-2.5 w-14" />
+                                    </div>
+                                </td>
+                                <td class="px-6 py-4">
+                                    <div class="space-y-2">
+                                        <div class="skeleton h-2.5 w-28" />
+                                        <div class="skeleton h-2.5 w-32" />
+                                    </div>
+                                </td>
+                                <td class="px-6 py-4">
+                                    <div class="skeleton h-6 w-20 rounded-full" />
+                                </td>
+                                <td class="px-6 py-4">
+                                    <div class="skeleton h-6 w-16 rounded-full" />
+                                </td>
+                                <td class="px-6 py-4">
+                                    <div class="flex justify-end gap-2">
+                                        <div class="skeleton h-9 w-9 rounded-lg" />
+                                        <div class="skeleton h-9 w-9 rounded-lg" />
+                                    </div>
+                                </td>
+                            </tr>
+                        </template>
 
-                        <!-- CARGANDO -->
-                        <tr v-if="store.loading">
-
-                            <td colspan="6" class="p-12 text-center text-sm text-slate-400">
-                                Cargando información...
-                            </td>
-
-                        </tr>
-
-                        <!-- SIN REGISTROS -->
+                        <!-- Vacío -->
                         <tr v-else-if="store.persons.length === 0">
-
-                            <td colspan="6" class="p-12 text-center">
-
-                                <Users class="mx-auto text-slate-300" :size="38" />
-
-                                <p class="mt-3 font-semibold text-slate-600">
+                            <td colspan="6" class="px-6 py-14 text-center">
+                                <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-50 text-slate-300 ring-1 ring-slate-100">
+                                    <Users :size="26" />
+                                </div>
+                                <p class="mt-4 text-sm font-bold text-slate-700">
                                     No se encontraron personas
                                 </p>
-
                                 <p class="mt-1 text-xs text-slate-400">
-                                    Intenta modificar los filtros o registra una nueva persona.
+                                    Modifica los filtros o registra una nueva persona.
                                 </p>
-
                                 <button
+                                    type="button"
                                     @click="openCreate"
-                                    class="mt-4 text-sm font-semibold text-emerald-600"
+                                    class="btn btn-primary mt-5"
                                 >
+                                    <Plus :size="15" />
                                     Registrar persona
                                 </button>
-
                             </td>
-
                         </tr>
 
-                        <!-- REGISTROS -->
-                        <tr
-                            v-for="person in store.persons"
-                            :key="person.id"
-                            class="transition hover:bg-slate-50/80"
-                        >
-
-                            <!-- PERSONA -->
-                            <td class="px-6 py-4">
-
-                                <div class="flex items-center gap-3">
-
-                                    <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-50 font-bold text-emerald-700">
-                                        {{ personName(person).charAt(0).toUpperCase() }}
+                        <!-- Datos -->
+                        <template v-else>
+                            <tr
+                                v-for="person in store.persons"
+                                :key="person.id"
+                                class="group"
+                            >
+                                <td class="px-6 py-3.5">
+                                    <div class="flex items-center gap-3">
+                                        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 to-brand-800 text-[13px] font-extrabold text-white shadow-md shadow-brand-800/20">
+                                            {{ initials(person) }}
+                                        </div>
+                                        <div class="min-w-0">
+                                            <p class="truncate text-[13px] font-bold text-slate-800">
+                                                {{ personName(person) }}
+                                            </p>
+                                            <p class="mt-0.5 flex items-center gap-1.5 truncate text-[11px] text-slate-400">
+                                                <Mail :size="10" class="shrink-0" />
+                                                {{ person.email || 'Sin correo' }}
+                                            </p>
+                                        </div>
                                     </div>
+                                </td>
 
-                                    <div>
+                                <td class="px-6 py-3.5">
+                                    <p class="text-[12.5px] font-bold text-slate-700">
+                                        {{ person.documentNumber || 'Sin documento' }}
+                                    </p>
+                                    <span class="mt-1 inline-flex rounded-md bg-slate-50 px-1.5 py-0.5 text-[9.5px] font-bold uppercase tracking-wide text-slate-400 ring-1 ring-slate-200/70">
+                                        {{ person.documentType || 'N/A' }}
+                                    </span>
+                                </td>
 
-                                        <p class="text-sm font-semibold text-slate-800">
-                                            {{ personName(person) }}
+                                <td class="px-6 py-3.5">
+                                    <div class="space-y-1">
+                                        <p class="flex items-center gap-2 text-[11.5px] text-slate-600">
+                                            <Phone :size="12" class="text-slate-400" />
+                                            {{ person.phone || 'Sin teléfono' }}
                                         </p>
-
-                                        <p class="text-xs text-slate-400">
+                                        <p class="flex items-center gap-2 text-[11.5px] text-slate-400">
+                                            <Mail :size="12" class="text-slate-400" />
                                             {{ person.email || 'Sin correo' }}
                                         </p>
-
                                     </div>
+                                </td>
 
-                                </div>
+                                <td class="px-6 py-3.5">
+                                    <StatusBadge
+                                        :label="person.personType === 'NATURAL' ? 'Natural' : 'Jurídica'"
+                                        :tone="person.personType === 'NATURAL' ? 'info' : 'violet'"
+                                        :dot="false"
+                                    />
+                                </td>
 
-                            </td>
+                                <td class="px-6 py-3.5">
+                                    <StatusBadge
+                                        :label="person.isActive ? 'Activo' : 'Inactivo'"
+                                        :tone="person.isActive ? 'success' : 'danger'"
+                                    />
+                                </td>
 
-                            <!-- DOCUMENTO -->
-                            <td class="px-6 py-4">
+                                <td class="px-6 py-3.5">
+                                    <div class="flex justify-end gap-1.5">
+                                        <button
+                                            type="button"
+                                            title="Modificar persona"
+                                            @click="openEdit(person)"
+                                            class="btn-icon"
+                                        >
+                                            <Pencil :size="15" />
+                                        </button>
 
-                                <p class="text-sm font-medium text-slate-700">
-                                    {{ person.documentNumber || 'Sin documento' }}
-                                </p>
-
-                                <p class="text-xs text-slate-400">
-                                    {{ person.documentType || '-' }}
-                                </p>
-
-                            </td>
-
-                            <!-- CONTACTO -->
-                            <td class="px-6 py-4">
-
-                                <div class="space-y-1">
-
-                                    <p class="flex items-center gap-2 text-xs text-slate-600">
-                                        <Phone :size="13" class="text-slate-400" />
-                                        {{ person.phone || '-' }}
-                                    </p>
-
-                                    <p class="flex items-center gap-2 text-xs text-slate-500">
-                                        <Mail :size="13" class="text-slate-400" />
-                                        {{ person.email || '-' }}
-                                    </p>
-
-                                </div>
-
-                            </td>
-
-                            <!-- TIPO -->
-                            <td class="px-6 py-4">
-
-                                <span
-                                    :class="person.personType === 'NATURAL'
-                                        ? 'bg-blue-50 text-blue-700'
-                                        : 'bg-violet-50 text-violet-700'"
-                                    class="rounded-full px-3 py-1.5 text-xs font-semibold"
-                                >
-                                    {{ person.personType === 'NATURAL' ? 'Natural' : 'Jurídica' }}
-                                </span>
-
-                            </td>
-
-                            <!-- ESTADO -->
-                            <td class="px-6 py-4">
-
-                                <span
-                                    :class="person.isActive
-                                        ? 'bg-emerald-50 text-emerald-700'
-                                        : 'bg-red-50 text-red-700'"
-                                    class="rounded-full px-3 py-1.5 text-xs font-semibold"
-                                >
-                                    {{ person.isActive ? 'Activo' : 'Inactivo' }}
-                                </span>
-
-                            </td>
-
-                            <!-- ACCIONES -->
-                            <td class="px-6 py-4">
-
-                                <div class="flex justify-end gap-2">
-
-                                    <button
-                                        @click="openEdit(person)"
-                                        title="Modificar persona"
-                                        class="rounded-lg border border-slate-200 p-2 text-blue-600 transition hover:border-blue-200 hover:bg-blue-50"
-                                    >
-                                        <Pencil :size="16" />
-                                    </button>
-
-                                    <button
-                                        v-if="person.isActive"
-                                        @click="deactivatePerson(person)"
-                                        title="Desactivar persona"
-                                        class="rounded-lg border border-slate-200 p-2 text-red-500 transition hover:border-red-200 hover:bg-red-50"
-                                    >
-                                        <UserX :size="16" />
-                                    </button>
-
-                                </div>
-
-                            </td>
-
-                        </tr>
-
+                                        <button
+                                            v-if="person.isActive"
+                                            type="button"
+                                            title="Desactivar persona"
+                                            @click="deactivatePerson(person)"
+                                            class="btn-icon hover:!border-rose-200 hover:!bg-rose-50 hover:!text-rose-600"
+                                        >
+                                            <UserX :size="15" />
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        </template>
                     </tbody>
-
                 </table>
+            </div>
 
+            <!-- TARJETAS MÓVIL -->
+            <div class="grid gap-3 p-4 md:hidden">
+                <template v-if="store.loading">
+                    <div
+                        v-for="index in 3"
+                        :key="`mobile-skeleton-${index}`"
+                        class="rounded-2xl border border-slate-100 bg-white p-4"
+                    >
+                        <div class="flex items-center gap-3">
+                            <div class="skeleton h-11 w-11 rounded-xl" />
+                            <div class="flex-1 space-y-2">
+                                <div class="skeleton h-3 w-2/3" />
+                                <div class="skeleton h-2.5 w-1/3" />
+                            </div>
+                        </div>
+                        <div class="mt-4 space-y-2.5">
+                            <div class="skeleton h-2.5 w-full" />
+                            <div class="skeleton h-2.5 w-4/5" />
+                        </div>
+                    </div>
+                </template>
+
+                <div
+                    v-else-if="store.persons.length === 0"
+                    class="rounded-2xl border border-dashed border-slate-300 bg-slate-50/50 px-6 py-12 text-center"
+                >
+                    <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-slate-300 ring-1 ring-slate-100">
+                        <Users :size="26" />
+                    </div>
+                    <p class="mt-4 text-sm font-bold text-slate-700">
+                        No hay registros disponibles
+                    </p>
+                    <p class="mt-1 text-xs text-slate-400">
+                        Ajusta los filtros o crea una nueva persona.
+                    </p>
+                    <button
+                        type="button"
+                        @click="openCreate"
+                        class="btn btn-primary mt-5"
+                    >
+                        <Plus :size="15" />
+                        Registrar persona
+                    </button>
+                </div>
+
+                <template v-else>
+                    <article
+                        v-for="person in store.persons"
+                        :key="person.id"
+                        class="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-soft"
+                    >
+                        <div class="h-1 w-full bg-gradient-to-r from-brand-500 via-emerald-400 to-gold-400" />
+
+                        <div class="p-4">
+                            <div class="flex items-start justify-between gap-3">
+                                <div class="flex min-w-0 items-center gap-3">
+                                    <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 to-brand-800 text-[13px] font-extrabold text-white shadow-md shadow-brand-800/20">
+                                        {{ initials(person) }}
+                                    </div>
+                                    <div class="min-w-0">
+                                        <h3 class="break-words text-[13px] font-bold text-slate-800">
+                                            {{ personName(person) }}
+                                        </h3>
+                                        <p class="mt-0.5 text-[11px] text-slate-400">
+                                            {{ person.personType === 'NATURAL' ? 'Persona natural' : 'Persona jurídica' }}
+                                        </p>
+                                    </div>
+                                </div>
+
+                                <StatusBadge
+                                    :label="person.isActive ? 'Activo' : 'Inactivo'"
+                                    :tone="person.isActive ? 'success' : 'danger'"
+                                />
+                            </div>
+
+                            <div class="mt-4 space-y-2.5 rounded-xl bg-slate-50/70 p-3 ring-1 ring-slate-100">
+                                <div class="flex items-center gap-2.5 text-[11.5px] text-slate-600">
+                                    <FileText :size="14" class="shrink-0 text-slate-400" />
+                                    <span class="truncate">
+                                        {{ person.documentType || 'Sin documento' }}
+                                        {{ person.documentNumber || '' }}
+                                    </span>
+                                </div>
+
+                                <div class="flex min-w-0 items-center gap-2.5 text-[11.5px] text-slate-600">
+                                    <Mail :size="14" class="shrink-0 text-slate-400" />
+                                    <span class="truncate">
+                                        {{ person.email || 'Sin correo registrado' }}
+                                    </span>
+                                </div>
+
+                                <div class="flex items-center gap-2.5 text-[11.5px] text-slate-600">
+                                    <Phone :size="14" class="shrink-0 text-slate-400" />
+                                    <span class="truncate">
+                                        {{ person.phone || 'Sin teléfono registrado' }}
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div class="mt-3.5 flex gap-2">
+                                <button
+                                    type="button"
+                                    @click="openEdit(person)"
+                                    class="flex flex-1 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-[11.5px] font-bold text-slate-600 transition hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700 active:scale-[0.99]"
+                                >
+                                    <Pencil :size="14" />
+                                    Modificar
+                                </button>
+
+                                <button
+                                    v-if="person.isActive"
+                                    type="button"
+                                    @click="deactivatePerson(person)"
+                                    class="flex flex-1 items-center justify-center gap-2 rounded-lg border border-rose-100 bg-rose-50/60 px-3 py-2.5 text-[11.5px] font-bold text-rose-600 transition hover:border-rose-200 hover:bg-rose-100 active:scale-[0.99]"
+                                >
+                                    <UserX :size="14" />
+                                    Desactivar
+                                </button>
+                            </div>
+                        </div>
+                    </article>
+                </template>
             </div>
 
             <!-- PAGINACIÓN -->
-            <div class="flex flex-col items-center justify-between gap-4 border-t border-slate-100 p-5 sm:flex-row">
-
-                <p class="text-xs text-slate-500">
-
+            <div class="flex flex-col items-center justify-between gap-4 border-t border-slate-100 bg-slate-50/40 px-5 py-4 sm:flex-row">
+                <p class="text-[11.5px] text-slate-500">
                     Mostrando
-
-                    <strong class="text-slate-700">
-                        {{ store.persons.length }}
-                    </strong>
-
+                    <strong class="font-extrabold text-slate-700">{{ firstRecord }}–{{ lastRecord }}</strong>
                     de
-
-                    <strong class="text-slate-700">
-                        {{ store.total }}
-                    </strong>
-
+                    <strong class="font-extrabold text-slate-700">{{ store.total }}</strong>
                     registros
-
                 </p>
 
-                <div class="flex items-center gap-2">
-
+                <div class="flex items-center gap-1.5">
                     <button
+                        type="button"
+                        aria-label="Página anterior"
                         @click="changePage(store.page - 1)"
                         :disabled="store.page <= 1 || store.loading"
-                        class="rounded-lg border border-slate-200 p-2 text-slate-500 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+                        class="page-btn disabled:cursor-not-allowed disabled:opacity-40"
                     >
-                        <ChevronLeft :size="18" />
+                        <ChevronLeft :size="16" />
                     </button>
 
-                    <span class="px-3 text-sm font-semibold text-slate-700">
-                        Página {{ store.page }} de {{ totalPages }}
-                    </span>
+                    <template v-for="(page, index) in pageNumbers" :key="`${page}-${index}`">
+                        <span
+                            v-if="page === '...'"
+                            class="px-1 text-xs font-bold text-slate-400"
+                        >
+                            …
+                        </span>
+
+                        <button
+                            v-else
+                            type="button"
+                            :aria-label="`Ir a la página ${page}`"
+                            :aria-current="page === store.page ? 'page' : undefined"
+                            :disabled="store.loading"
+                            :class="[
+                                'page-btn',
+                                page === store.page ? 'page-btn-active' : '',
+                            ]"
+                            @click="changePage(page)"
+                        >
+                            {{ page }}
+                        </button>
+                    </template>
 
                     <button
+                        type="button"
+                        aria-label="Página siguiente"
                         @click="changePage(store.page + 1)"
                         :disabled="store.page >= totalPages || store.loading"
-                        class="rounded-lg border border-slate-200 p-2 text-slate-500 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+                        class="page-btn disabled:cursor-not-allowed disabled:opacity-40"
                     >
-                        <ChevronRight :size="18" />
+                        <ChevronRight :size="16" />
                     </button>
-
                 </div>
-
             </div>
-
         </section>
 
-        <!-- MODAL -->
         <PersonFormModal
             :open="modalOpen"
             :person="editingPerson"
+            :saving="saving"
             @close="modalOpen = false"
             @save="savePerson"
         />
-
     </div>
-
 </template>

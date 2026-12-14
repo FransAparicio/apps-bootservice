@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 
 import {
@@ -8,279 +8,506 @@ import {
     ArrowRight,
     UserPlus,
     Activity,
+    Mail,
+    RefreshCw,
+    Database,
+    Layers,
+    ChevronRight,
+    UserCheck,
+    Clock,
+    BookOpen,
+    Sparkles,
+    Phone,
 } from 'lucide-vue-next';
 
 import { usePersonsStore } from '../stores/persons';
+import StatCard from '../components/ui/StatCard.vue';
+import StatusBadge from '../components/ui/StatusBadge.vue';
+
+import type { Person } from '../types/person';
 
 const store = usePersonsStore();
-
 const router = useRouter();
 
 const apiOnline = ref(false);
+const lastSync = ref('—');
 
-onMounted(async () => {
+const activeOnPage = computed(
+    () => store.persons.filter((person) => person.isActive).length,
+);
+
+const docsUrl = computed(() => {
+    const raw = import.meta.env.VITE_API_URL as string | undefined;
+
+    if (!raw) return 'http://localhost:3000/docs';
 
     try {
-
-        store.page = 1;
-        store.limit = 5;
-
-        await store.fetchPersons();
-
-        apiOnline.value = true;
-
+        return `${new URL(raw).origin}/docs`;
     } catch {
-
-        apiOnline.value = false;
+        return 'http://localhost:3000/docs';
     }
 });
 
-function personName(person: any) {
+const lastSyncLabel = computed(() => {
+    if (lastSync.value === '—') return 'Sincronizando…';
 
+    return `${lastSync.value} · hace un momento`;
+});
+
+function personName(person: Person): string {
     if (person.personType === 'LEGAL') {
-        return person.businessName;
+        return person.businessName || 'Sin razón social';
     }
 
-    return `${person.firstName ?? ''} ${person.lastName ?? ''}`.trim();
+    return `${person.firstName ?? ''} ${person.lastName ?? ''}`.trim() || 'Sin nombre';
 }
+
+function initials(person: Person): string {
+    const name = personName(person).trim();
+
+    return name.charAt(0).toUpperCase() || '?';
+}
+
+async function loadDashboard(): Promise<void> {
+    store.page = 1;
+    store.limit = 5;
+
+    try {
+        await store.fetchPersons();
+        apiOnline.value = true;
+        lastSync.value = new Intl.DateTimeFormat('es-ES', {
+            hour: '2-digit',
+            minute: '2-digit',
+        }).format(new Date());
+    } catch {
+        apiOnline.value = false;
+    }
+}
+
+onMounted(loadDashboard);
 </script>
 
 <template>
-
-    <div class="space-y-8">
-
-        <!-- BIENVENIDA -->
-        <section class="relative overflow-hidden rounded-2xl bg-slate-900 p-7 text-white md:p-9">
-
-            <div class="relative z-10 max-w-xl">
-
-                <p class="text-sm font-medium text-emerald-400">
-                    BOOTSERVICE ERP
-                </p>
-
-                <h1 class="mt-3 text-2xl font-bold md:text-3xl">
-                    Bienvenido al panel administrativo
-                </h1>
-
-                <p class="mt-3 text-sm leading-6 text-slate-300">
-                    Administra la información de tu empresa desde un solo lugar.
-                    Gestiona personas y prepara tu sistema para los siguientes módulos.
-                </p>
-
-                <button
-                    @click="router.push('/persons')"
-                    class="mt-6 flex items-center gap-2 rounded-xl bg-emerald-500 px-5 py-3 text-sm font-semibold text-white transition hover:bg-emerald-400"
-                >
-                    Gestionar personas
-
-                    <ArrowRight :size="18" />
-                </button>
-
-            </div>
-
-            <div class="pointer-events-none absolute -right-10 -top-20 h-72 w-72 rounded-full border-[40px] border-emerald-500/10"></div>
-
-        </section>
-
-        <!-- ESTADÍSTICAS -->
-        <section>
-
-            <div class="mb-5">
-                <h2 class="text-lg font-bold text-slate-800">
-                    Resumen general
-                </h2>
-
-                <p class="text-sm text-slate-500">
-                    Información obtenida de tu sistema.
-                </p>
-            </div>
-
-            <div class="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
-
-                <!-- PERSONAS -->
-                <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-
-                    <div class="flex items-center justify-between">
-
-                        <div class="rounded-xl bg-emerald-50 p-3 text-emerald-600">
-                            <Users :size="23" />
-                        </div>
-
-                        <Activity class="text-slate-300" :size="20" />
-
-                    </div>
-
-                    <p class="mt-5 text-sm text-slate-500">
-                        Personas registradas
-                    </p>
-
-                    <h3 class="mt-1 text-3xl font-bold text-slate-800">
-                        {{ store.total }}
-                    </h3>
-
-                    <p class="mt-2 text-xs text-slate-400">
-                        Total informado por la API
-                    </p>
-
-                </div>
-
-                <!-- API -->
-                <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-
-                    <div class="flex items-center justify-between">
-
-                        <div class="rounded-xl bg-blue-50 p-3 text-blue-600">
-                            <Server :size="23" />
-                        </div>
-
-                        <span
-                            :class="apiOnline ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'"
-                            class="rounded-full px-3 py-1 text-xs font-semibold"
-                        >
-                            {{ apiOnline ? 'Conectada' : 'Sin conexión' }}
-                        </span>
-
-                    </div>
-
-                    <p class="mt-5 text-sm text-slate-500">
-                        Estado de la API REST
-                    </p>
-
-                    <h3 class="mt-1 text-2xl font-bold text-slate-800">
-                        {{ apiOnline ? 'Operativa' : 'Desconectada' }}
-                    </h3>
-
-                    <p class="mt-2 text-xs text-slate-400">
-                        NestJS · PostgreSQL
-                    </p>
-
-                </div>
-
-                <!-- ATAJO -->
-                <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-
-                    <div class="rounded-xl bg-violet-50 p-3 text-violet-600 w-fit">
-                        <UserPlus :size="23" />
-                    </div>
-
-                    <p class="mt-5 text-sm text-slate-500">
-                        Gestión de personas
-                    </p>
-
-                    <h3 class="mt-1 text-lg font-bold text-slate-800">
-                        Administración
-                    </h3>
-
-                    <button
-                        @click="router.push('/persons')"
-                        class="mt-3 text-sm font-semibold text-violet-600 hover:text-violet-800"
-                    >
-                        Abrir módulo →
-                    </button>
-
-                </div>
-
-                <!-- PAGINACIÓN -->
-                <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-
-                    <div class="rounded-xl bg-amber-50 p-3 text-amber-600 w-fit">
-                        <Activity :size="23" />
-                    </div>
-
-                    <p class="mt-5 text-sm text-slate-500">
-                        Registros por consulta
-                    </p>
-
-                    <h3 class="mt-1 text-3xl font-bold text-slate-800">
-                        {{ store.limit }}
-                    </h3>
-
-                    <p class="mt-2 text-xs text-slate-400">
-                        Límite de la tabla de personas
-                    </p>
-
-                </div>
-
-            </div>
-
-        </section>
-
-        <!-- PERSONAS RECIENTES -->
-        <section class="rounded-2xl border border-slate-200 bg-white shadow-sm">
-
-            <div class="flex items-center justify-between border-b border-slate-100 p-6">
-
-                <div>
-                    <h2 class="font-bold text-slate-800">
-                        Personas recientes
-                    </h2>
-
-                    <p class="mt-1 text-xs text-slate-400">
-                        Últimos registros devueltos por la API.
-                    </p>
-                </div>
-
-                <button
-                    @click="router.push('/persons')"
-                    class="text-sm font-semibold text-emerald-600 hover:text-emerald-700"
-                >
-                    Ver todas
-                </button>
-
-            </div>
-
-            <div v-if="store.loading" class="p-8 text-center text-sm text-slate-400">
-                Cargando información...
-            </div>
-
-            <div v-else-if="store.persons.length === 0" class="p-10 text-center">
-
-                <Users class="mx-auto text-slate-300" :size="35"/>
-
-                <p class="mt-3 font-medium text-slate-600">
-                    Todavía no hay personas registradas.
-                </p>
-
-            </div>
-
-            <div v-else class="divide-y divide-slate-100">
-
-                <div
-                    v-for="person in store.persons.slice(0, 5)"
-                    :key="person.id"
-                    class="flex items-center justify-between gap-3 px-6 py-4"
-                >
-
-                    <div class="flex min-w-0 items-center gap-3">
-
-                        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-50 font-bold text-emerald-700">
-                            {{ personName(person)?.charAt(0)?.toUpperCase() || 'P' }}
-                        </div>
-
-                        <div class="min-w-0">
-
-                            <p class="truncate text-sm font-semibold text-slate-800">
-                                {{ personName(person) }}
-                            </p>
-
-                            <p class="truncate text-xs text-slate-400">
-                                {{ person.email || 'Sin correo registrado' }}
-                            </p>
-
-                        </div>
-
-                    </div>
-
-                    <span class="shrink-0 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
-                        {{ person.isActive ? 'Activo' : 'Inactivo' }}
+    <div class="space-y-7">
+        <!-- ================= HERO ================= -->
+        <section class="hero-mesh animate-fade-up relative overflow-hidden rounded-3xl border border-white/10 text-white shadow-[0_40px_80px_-48px_rgba(4,36,26,0.9)]">
+            <div class="hero-grid absolute inset-0" aria-hidden="true" />
+
+            <div
+                class="pointer-events-none absolute -right-24 -top-28 h-80 w-80 rounded-full border-[42px] border-white/[0.045]"
+                aria-hidden="true"
+            />
+            <div
+                class="pointer-events-none absolute -bottom-32 left-1/4 h-64 w-64 rounded-full border-[30px] border-gold-400/[0.07]"
+                aria-hidden="true"
+            />
+
+            <div class="relative z-10 grid gap-8 p-6 sm:p-9 lg:grid-cols-[1.15fr_0.85fr] lg:items-center lg:p-11">
+                <div class="max-w-xl">
+                    <span class="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.08] px-3 py-1.5 text-[9.5px] font-extrabold tracking-[0.18em] text-brand-100 backdrop-blur-sm">
+                        <span class="h-1.5 w-1.5 rounded-full bg-gold-400 shadow-[0_0_10px_rgba(232,191,94,0.9)]" />
+                        BOOTSERVICE ERP
                     </span>
 
+                    <h1 class="mt-5 text-[1.65rem] font-extrabold leading-[1.15] tracking-tight sm:text-3xl lg:text-[2.45rem]">
+                        Bienvenido a tu
+                        <span class="bg-gradient-to-r from-brand-200 via-emerald-200 to-gold-300 bg-clip-text text-transparent">
+                            sistema de gestión
+                        </span>
+                    </h1>
+
+                    <p class="mt-4 max-w-lg text-[13px] leading-6 text-white/65 sm:text-sm sm:leading-7">
+                        Administra tu organización, personas y operaciones desde una
+                        plataforma centralizada, segura y diseñada para crecer contigo.
+                    </p>
+
+                    <div class="mt-6 flex flex-wrap items-center gap-2.5">
+                        <button
+                            type="button"
+                            @click="router.push('/persons')"
+                            class="group inline-flex items-center gap-2 rounded-xl bg-white px-5 py-2.5 text-[13px] font-extrabold text-brand-900 shadow-lg shadow-black/20 transition hover:-translate-y-0.5 hover:bg-brand-50"
+                        >
+                            <Users :size="17" />
+                            Gestionar personas
+                            <ArrowRight :size="15" class="transition-transform duration-200 group-hover:translate-x-0.5" />
+                        </button>
+
+                        <button
+                            type="button"
+                            :disabled="store.loading"
+                            @click="loadDashboard"
+                            class="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/[0.07] px-5 py-2.5 text-[13px] font-bold text-white/85 backdrop-blur-sm transition hover:border-white/25 hover:bg-white/[0.12] hover:text-white disabled:opacity-60"
+                        >
+                            <RefreshCw
+                                :size="16"
+                                :class="store.loading ? 'animate-spin' : ''"
+                            />
+                            Actualizar datos
+                        </button>
+                    </div>
+
+                    <div class="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2 text-[10.5px] font-semibold text-white/45">
+                        <span class="flex items-center gap-1.5">
+                            <span
+                                class="h-1.5 w-1.5 rounded-full"
+                                :class="apiOnline ? 'bg-emerald-400' : 'bg-rose-400'"
+                            />
+                            API {{ apiOnline ? 'conectada' : 'sin conexión' }}
+                        </span>
+                        <span class="flex items-center gap-1.5">
+                            <Database :size="12" />
+                            PostgreSQL
+                        </span>
+                        <span class="flex items-center gap-1.5">
+                            <Layers :size="12" />
+                            NestJS REST
+                        </span>
+                    </div>
                 </div>
 
-            </div>
+                <!-- Panel de estado -->
+                <div class="glass-panel rounded-2xl p-4 shadow-2xl shadow-black/20 sm:p-5">
+                    <div class="flex items-center justify-between">
+                        <p class="text-[9px] font-extrabold uppercase tracking-[0.18em] text-white/45">
+                            Estado del sistema
+                        </p>
+                        <span class="inline-flex items-center gap-1.5 rounded-full border border-emerald-300/20 bg-emerald-400/10 px-2.5 py-1 text-[9px] font-bold text-emerald-200">
+                            <span class="relative flex h-1.5 w-1.5">
+                                <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-300/70" />
+                                <span class="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-300" />
+                            </span>
+                            En línea
+                        </span>
+                    </div>
 
+                    <div class="relative mx-auto my-5 flex h-28 w-28 items-center justify-center sm:h-32 sm:w-32">
+                        <span class="absolute inset-0 rounded-full border border-white/10" />
+                        <span class="absolute inset-[-14px] rounded-full border border-dashed border-white/[0.08]" />
+                        <div class="absolute inset-0 rounded-full bg-brand-400/10 blur-2xl" />
+                        <img
+                            src="/images/bootservice-logo.webp"
+                            alt="BootService"
+                            class="relative h-full w-full rounded-full object-contain p-3 drop-shadow-2xl"
+                        />
+                    </div>
+
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between rounded-lg border border-white/[0.07] bg-white/[0.05] px-3 py-2">
+                            <span class="flex items-center gap-2 text-[11px] text-white/60">
+                                <Server :size="13" class="text-brand-200" />
+                                Servicio API
+                            </span>
+                            <span
+                                class="text-[10px] font-bold"
+                                :class="apiOnline ? 'text-emerald-300' : 'text-rose-300'"
+                            >
+                                {{ apiOnline ? 'Operativo' : 'Caído' }}
+                            </span>
+                        </div>
+
+                        <div class="flex items-center justify-between rounded-lg border border-white/[0.07] bg-white/[0.05] px-3 py-2">
+                            <span class="flex items-center gap-2 text-[11px] text-white/60">
+                                <Database :size="13" class="text-sky-300" />
+                                Base de datos
+                            </span>
+                            <span class="text-[10px] font-bold text-emerald-300">
+                                PostgreSQL
+                            </span>
+                        </div>
+
+                        <div class="flex items-center justify-between rounded-lg border border-white/[0.07] bg-white/[0.05] px-3 py-2">
+                            <span class="flex items-center gap-2 text-[11px] text-white/60">
+                                <Clock :size="13" class="text-gold-300" />
+                                Última sincronización
+                            </span>
+                            <span class="text-[10px] font-bold text-white/75">
+                                {{ lastSync }}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </section>
 
-    </div>
+        <!-- ================= INDICADORES ================= -->
+        <section class="animate-fade-up" style="animation-delay: 80ms">
+            <div class="mb-4 flex flex-wrap items-end justify-between gap-2">
+                <div>
+                    <p class="section-eyebrow">Resumen general</p>
+                    <h2 class="mt-2 text-lg font-extrabold tracking-tight text-slate-900">
+                        Tu operación en un vistazo
+                    </h2>
+                    <p class="mt-1 text-xs text-slate-500">
+                        Información obtenida en tiempo real de los servicios del sistema.
+                    </p>
+                </div>
 
+                <StatusBadge
+                    :label="apiOnline ? 'Datos sincronizados' : 'Sin conexión con la API'"
+                    :tone="apiOnline ? 'success' : 'danger'"
+                />
+            </div>
+
+            <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                <StatCard
+                    label="Personas registradas"
+                    :value="store.total"
+                    :icon="Users"
+                    tone="brand"
+                    hint="Total informado por la API."
+                    badge="M01"
+                />
+
+                <StatCard
+                    label="Activas en página"
+                    :value="activeOnPage"
+                    :icon="UserCheck"
+                    tone="sky"
+                    :hint="`De ${store.persons.length} registros cargados.`"
+                    :badge="`Pág. ${store.page}`"
+                />
+
+                <StatCard
+                    label="Estado de la API"
+                    :value="apiOnline ? 'Operativa' : 'Desconectada'"
+                    :icon="Server"
+                    :tone="apiOnline ? 'brand' : 'rose'"
+                    hint="Servicio NestJS · PostgreSQL."
+                    :badge="apiOnline ? 'Conectada' : 'Offline'"
+                    :badge-tone="apiOnline ? 'success' : 'danger'"
+                />
+
+                <StatCard
+                    label="Registros por consulta"
+                    :value="store.limit"
+                    :icon="Activity"
+                    tone="amber"
+                    hint="Paginación vigente del listado."
+                    badge="Config"
+                />
+            </div>
+        </section>
+
+        <!-- ================= DETALLE ================= -->
+        <section class="grid gap-5 lg:grid-cols-3">
+            <!-- Personas recientes -->
+            <article class="card animate-fade-up overflow-hidden lg:col-span-2" style="animation-delay: 140ms">
+                <div class="card-header-gradient flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 sm:px-6">
+                    <div class="flex min-w-0 items-center gap-3">
+                        <div class="icon-tile h-10 w-10 shrink-0">
+                            <Users :size="19" />
+                        </div>
+                        <div class="min-w-0">
+                            <h2 class="truncate text-sm font-extrabold text-slate-900">
+                                Personas recientes
+                            </h2>
+                            <p class="mt-0.5 text-[11px] text-slate-400">
+                                Últimos registros devueltos por la API.
+                            </p>
+                        </div>
+                    </div>
+
+                    <button
+                        type="button"
+                        @click="router.push('/persons')"
+                        class="group inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-bold text-slate-600 transition hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700"
+                    >
+                        Ver todas
+                        <ArrowRight :size="13" class="transition-transform group-hover:translate-x-0.5" />
+                    </button>
+                </div>
+
+                <!-- Cargando -->
+                <div v-if="store.loading" class="space-y-3 p-5 sm:p-6">
+                    <div v-for="index in 4" :key="index" class="flex items-center gap-3">
+                        <div class="skeleton h-10 w-10 rounded-xl" />
+                        <div class="flex-1 space-y-2">
+                            <div class="skeleton h-3 w-2/5" />
+                            <div class="skeleton h-2.5 w-1/3" />
+                        </div>
+                        <div class="skeleton h-5 w-16 rounded-full" />
+                    </div>
+                </div>
+
+                <!-- Vacío -->
+                <div v-else-if="store.persons.length === 0" class="px-6 py-12 text-center">
+                    <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-50 text-slate-300 ring-1 ring-slate-100">
+                        <Users :size="26" />
+                    </div>
+                    <p class="mt-4 text-sm font-bold text-slate-700">
+                        Todavía no hay personas registradas
+                    </p>
+                    <p class="mx-auto mt-1 max-w-xs text-xs leading-5 text-slate-400">
+                        Cuando registres personas, aparecerán aquí con su información de contacto.
+                    </p>
+                    <button
+                        type="button"
+                        @click="router.push('/persons')"
+                        class="btn btn-primary mt-5"
+                    >
+                        <UserPlus :size="16" />
+                        Registrar primera persona
+                    </button>
+                </div>
+
+                <!-- Lista -->
+                <div v-else class="divide-y divide-slate-100">
+                    <button
+                        v-for="person in store.persons.slice(0, 5)"
+                        :key="person.id"
+                        type="button"
+                        @click="router.push('/persons')"
+                        class="group flex min-w-0 w-full items-center justify-between gap-3 px-5 py-3.5 text-left transition hover:bg-brand-50/50 sm:px-6"
+                    >
+                        <div class="flex min-w-0 items-center gap-3">
+                            <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 to-brand-800 text-[13px] font-extrabold text-white shadow-md shadow-brand-800/20">
+                                {{ initials(person) }}
+                            </div>
+
+                            <div class="min-w-0">
+                                <p class="truncate text-[13px] font-bold text-slate-800">
+                                    {{ personName(person) }}
+                                </p>
+                                <div class="mt-0.5 flex min-w-0 items-center gap-3 text-[11px] text-slate-400">
+                                    <span class="flex min-w-0 items-center gap-1.5">
+                                        <Mail :size="11" class="shrink-0" />
+                                        <span class="truncate">{{ person.email || 'Sin correo' }}</span>
+                                    </span>
+                                    <span class="hidden items-center gap-1.5 sm:flex">
+                                        <Phone :size="11" class="shrink-0" />
+                                        {{ person.phone || 'Sin teléfono' }}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex shrink-0 items-center gap-2">
+                            <StatusBadge
+                                class="hidden sm:inline-flex"
+                                :label="person.personType === 'NATURAL' ? 'Natural' : 'Jurídica'"
+                                :tone="person.personType === 'NATURAL' ? 'info' : 'violet'"
+                                :dot="false"
+                            />
+                            <StatusBadge
+                                :label="person.isActive ? 'Activo' : 'Inactivo'"
+                                :tone="person.isActive ? 'success' : 'danger'"
+                                :dot="false"
+                            />
+                            <ChevronRight
+                                :size="15"
+                                class="text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-brand-500"
+                            />
+                        </div>
+                    </button>
+                </div>
+            </article>
+
+            <!-- Columna lateral -->
+            <div class="animate-fade-up space-y-5" style="animation-delay: 200ms">
+                <article class="card overflow-hidden">
+                    <div class="card-header-gradient flex items-center gap-2.5 border-b border-slate-100 px-5 py-4">
+                        <Sparkles :size="16" class="text-gold-500" />
+                        <h2 class="text-sm font-extrabold text-slate-900">
+                            Accesos rápidos
+                        </h2>
+                    </div>
+
+                    <div class="space-y-2 p-4">
+                        <button
+                            type="button"
+                            @click="router.push('/persons')"
+                            class="group flex w-full items-center gap-3 rounded-xl border border-slate-200/80 bg-white p-3 text-left transition hover:-translate-y-0.5 hover:border-brand-200 hover:bg-brand-50/40 hover:shadow-md"
+                        >
+                            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-700 transition group-hover:bg-brand-600 group-hover:text-white">
+                                <UserPlus :size="17" />
+                            </span>
+                            <span class="min-w-0 flex-1">
+                                <span class="block text-[12px] font-bold text-slate-800">
+                                    Gestionar personas
+                                </span>
+                                <span class="block text-[10.5px] text-slate-400">
+                                    Altas, edición y bajas
+                                </span>
+                            </span>
+                            <ChevronRight :size="15" class="text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-brand-500" />
+                        </button>
+
+                        <a
+                            :href="docsUrl"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="group flex w-full items-center gap-3 rounded-xl border border-slate-200/80 bg-white p-3 text-left transition hover:-translate-y-0.5 hover:border-sky-200 hover:bg-sky-50/40 hover:shadow-md"
+                        >
+                            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-sky-50 text-sky-700 transition group-hover:bg-sky-600 group-hover:text-white">
+                                <BookOpen :size="17" />
+                            </span>
+                            <span class="min-w-0 flex-1">
+                                <span class="block text-[12px] font-bold text-slate-800">
+                                    Documentación API
+                                </span>
+                                <span class="block text-[10.5px] text-slate-400">
+                                    Swagger · OpenAPI
+                                </span>
+                            </span>
+                            <ChevronRight :size="15" class="text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-sky-500" />
+                        </a>
+
+                        <button
+                            type="button"
+                            :disabled="store.loading"
+                            @click="loadDashboard"
+                            class="group flex w-full items-center gap-3 rounded-xl border border-slate-200/80 bg-white p-3 text-left transition hover:-translate-y-0.5 hover:border-amber-200 hover:bg-amber-50/40 hover:shadow-md disabled:opacity-60"
+                        >
+                            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-50 text-amber-700 transition group-hover:bg-amber-500 group-hover:text-white">
+                                <RefreshCw :size="17" :class="store.loading ? 'animate-spin' : ''" />
+                            </span>
+                            <span class="min-w-0 flex-1">
+                                <span class="block text-[12px] font-bold text-slate-800">
+                                    Sincronizar datos
+                                </span>
+                                <span class="block text-[10.5px] text-slate-400">
+                                    {{ lastSyncLabel }}
+                                </span>
+                            </span>
+                            <ChevronRight :size="15" class="text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-amber-500" />
+                        </button>
+                    </div>
+                </article>
+
+                <article class="relative overflow-hidden rounded-2xl border border-brand-800/20 bg-gradient-to-br from-brand-900 to-brand-950 p-5 text-white shadow-lg">
+                    <div
+                        class="pointer-events-none absolute -right-8 -top-10 h-32 w-32 rounded-full bg-gold-400/10 blur-2xl"
+                        aria-hidden="true"
+                    />
+                    <p class="text-[9px] font-extrabold uppercase tracking-[0.18em] text-brand-200/70">
+                        Entorno actual
+                    </p>
+
+                    <div class="mt-3 space-y-2.5 text-[11px]">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-white/50">Modo</span>
+                            <span class="font-bold text-white/90">Desarrollo</span>
+                        </div>
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-white/50">Prefijo API</span>
+                            <span class="rounded-md bg-white/10 px-1.5 py-0.5 font-mono text-[10px] font-bold text-brand-100">
+                                /api/v1
+                            </span>
+                        </div>
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-white/50">Stack</span>
+                            <span class="font-bold text-white/90">Vue · NestJS</span>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 h-px bg-gradient-to-r from-transparent via-white/15 to-transparent" />
+
+                    <p class="mt-3 flex items-center gap-1.5 text-[10px] leading-4 text-white/40">
+                        <Server :size="11" />
+                        Datos servidos por tu API REST.
+                    </p>
+                </article>
+            </div>
+        </section>
+    </div>
 </template>
