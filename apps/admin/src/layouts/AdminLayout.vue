@@ -69,10 +69,9 @@ const navigation = [
                 icon: Store,
             },
             {
-                title: 'Seguridad y accesos',
-                path: '/security',
+                title: 'Usuarios',
+                path: '/users',
                 icon: ShieldCheck,
-                disabled: true,
             },
             {
                 title: 'Configuración',

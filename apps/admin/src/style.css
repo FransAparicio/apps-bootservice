@@ -333,6 +333,13 @@ button:disabled {
         transform: translateY(0) scale(0.985);
     }
 
+    .btn-sm {
+        gap: 0.4rem;
+        padding: 0.52rem 0.9rem;
+        border-radius: 0.75rem;
+        font-size: 0.75rem;
+    }
+
     .btn:focus-visible,
     .btn-icon:focus-visible,
     .page-btn:focus-visible {

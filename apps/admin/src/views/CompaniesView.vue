@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import Swal from 'sweetalert2';
 
@@ -8,6 +8,7 @@ import {
     Search,
     RefreshCw,
     Pencil,
+    Eye,
     Building2,
     Mail,
     Phone,
@@ -20,27 +21,49 @@ import {
     Store,
     ChevronRight,
     PowerOff,
+    CircleCheck,
     Layers,
 } from 'lucide-vue-next';
 
 import { useCompaniesStore } from '../stores/companies';
 import CompanyFormModal from '../components/CompanyFormModal.vue';
+import CompanyDetailModal from '../components/CompanyDetailModal.vue';
 import BaseInput from '../components/ui/BaseInput.vue';
 import BaseSelect from '../components/ui/BaseSelect.vue';
 import StatCard from '../components/ui/StatCard.vue';
 import StatusBadge from '../components/ui/StatusBadge.vue';
 import PaginationBar from '../components/ui/PaginationBar.vue';
 
+import { debounce } from '../utils/debounce';
+
 import type { Company, CompanyPayload } from '../types/company';
+import type { Branch } from '../types/branch';
 import type { SelectOption } from '../types/ui';
 
 const store = useCompaniesStore();
 const router = useRouter();
 const route = useRoute();
 
+// Búsqueda en vivo mientras el usuario escribe
+const searchNow = debounce(() => {
+    void applyFilters();
+}, 350);
+
+onBeforeUnmount(() => searchNow.cancel());
+
+function submitSearch(): void {
+    searchNow.cancel();
+    void applyFilters();
+}
+
 const modalOpen = ref(false);
 const saving = ref(false);
 const editingCompany = ref<Company | null>(null);
+
+const detailOpen = ref(false);
+const detailCompany = ref<Company | null>(null);
+const detailBranches = ref<Branch[]>([]);
+const detailLoading = ref(false);
 
 const statusOptions: SelectOption[] = [
     { label: 'Todos los estados', value: '' },
@@ -79,6 +102,71 @@ function goToBranches(company: Company): void {
         path: '/branches',
         query: { companyId: company.id },
     });
+}
+
+async function openDetail(company: Company): Promise<void> {
+    detailCompany.value = company;
+    detailBranches.value = [];
+    detailOpen.value = true;
+    detailLoading.value = true;
+
+    const [companyResult, branchesResult] = await Promise.allSettled([
+        store.getCompany(company.id),
+        store.getCompanyBranches(company.id),
+    ]);
+
+    if (companyResult.status === 'fulfilled') {
+        detailCompany.value = companyResult.value;
+    }
+
+    detailBranches.value =
+        branchesResult.status === 'fulfilled' ? branchesResult.value : [];
+
+    detailLoading.value = false;
+}
+
+function closeDetail(): void {
+    detailOpen.value = false;
+    detailCompany.value = null;
+    detailBranches.value = [];
+}
+
+function editFromDetail(): void {
+    const company = detailCompany.value;
+
+    closeDetail();
+
+    if (company) {
+        openEdit(company);
+    }
+}
+
+function branchesFromDetail(): void {
+    const company = detailCompany.value;
+
+    closeDetail();
+
+    if (company) {
+        goToBranches(company);
+    }
+}
+
+async function toggleFromDetail(): Promise<void> {
+    const company = detailCompany.value;
+
+    if (!company) return;
+
+    if (company.isActive) {
+        await deactivateCompany(company);
+    } else {
+        await activateCompany(company);
+    }
+
+    try {
+        detailCompany.value = await store.getCompany(company.id);
+    } catch {
+        // Si el refresco falla, mantenemos el estado previo.
+    }
 }
 
 async function saveCompany(payload: CompanyPayload): Promise<void> {
@@ -135,7 +223,7 @@ async function deactivateCompany(company: Company): Promise<void> {
     if (!result.isConfirmed) return;
 
     try {
-        await store.deleteCompany(company.id);
+        await store.deactivateCompany(company.id);
 
         await Swal.fire({
             icon: 'success',
@@ -147,6 +235,40 @@ async function deactivateCompany(company: Company): Promise<void> {
         await Swal.fire({
             icon: 'error',
             title: 'No se pudo desactivar',
+            text: store.error || 'Ocurrió un error al procesar la solicitud.',
+            confirmButtonColor: '#0c6444',
+        });
+    }
+}
+
+async function activateCompany(company: Company): Promise<void> {
+    const result = await Swal.fire({
+        title: '¿Activar empresa?',
+        text: `Se activará nuevamente ${company.legalName}. Sus sucursales conservarán su estado actual.`,
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonText: 'Sí, activar',
+        cancelButtonText: 'Cancelar',
+        confirmButtonColor: '#0c6444',
+        cancelButtonColor: '#64748b',
+        reverseButtons: true,
+    });
+
+    if (!result.isConfirmed) return;
+
+    try {
+        await store.activateCompany(company.id);
+
+        await Swal.fire({
+            icon: 'success',
+            title: 'Empresa activada',
+            text: 'La empresa fue activada correctamente.',
+            confirmButtonColor: '#0c6444',
+        });
+    } catch {
+        await Swal.fire({
+            icon: 'error',
+            title: 'No se pudo activar',
             text: store.error || 'Ocurrió un error al procesar la solicitud.',
             confirmButtonColor: '#0c6444',
         });
@@ -355,7 +477,8 @@ watch(
                     type="search"
                     placeholder="Código, razón social, NIT o correo..."
                     autocomplete="off"
-                    @keyup.enter="applyFilters"
+                    @update:model-value="searchNow"
+                    @keyup.enter="submitSearch"
                 />
 
                 <div>
@@ -528,6 +651,16 @@ watch(
                                     <div class="flex justify-end gap-1.5">
                                         <button
                                             type="button"
+                                            title="Ver detalle"
+                                            aria-label="Ver detalle de la empresa"
+                                            @click="openDetail(company)"
+                                            class="btn-icon hover:!border-violet-200 hover:!bg-violet-50 hover:!text-violet-700"
+                                        >
+                                            <Eye :size="15" />
+                                        </button>
+
+                                        <button
+                                            type="button"
                                             title="Ver sucursales"
                                             @click="goToBranches(company)"
                                             class="btn-icon"
@@ -552,6 +685,16 @@ watch(
                                             class="btn-icon hover:!border-rose-200 hover:!bg-rose-50 hover:!text-rose-600"
                                         >
                                             <PowerOff :size="15" />
+                                        </button>
+
+                                        <button
+                                            v-else
+                                            type="button"
+                                            title="Activar empresa"
+                                            @click="activateCompany(company)"
+                                            class="btn-icon hover:!border-emerald-200 hover:!bg-emerald-50 hover:!text-emerald-600"
+                                        >
+                                            <CircleCheck :size="15" />
                                         </button>
                                     </div>
                                 </td>
@@ -668,7 +811,27 @@ watch(
                                 </div>
                             </div>
 
-                            <div class="mt-3.5 flex gap-2">
+                            <div class="mt-3.5 grid grid-cols-2 gap-2">
+                                <button
+                                    type="button"
+                                    @click="openDetail(company)"
+                                    class="flex items-center justify-center gap-2 rounded-lg border border-violet-100 bg-violet-50/70 px-3 py-2.5 text-[11.5px] font-bold text-violet-700 transition hover:border-violet-200 hover:bg-violet-100 active:scale-[0.99]"
+                                >
+                                    <Eye :size="14" />
+                                    Ver detalle
+                                </button>
+
+                                <button
+                                    type="button"
+                                    @click="openEdit(company)"
+                                    class="flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-[11.5px] font-bold text-slate-600 transition hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700 active:scale-[0.99]"
+                                >
+                                    <Pencil :size="14" />
+                                    Modificar
+                                </button>
+                            </div>
+
+                            <div class="mt-2 flex gap-2">
                                 <button
                                     type="button"
                                     @click="goToBranches(company)"
@@ -676,15 +839,6 @@ watch(
                                 >
                                     <Store :size="14" />
                                     Sucursales
-                                </button>
-
-                                <button
-                                    type="button"
-                                    @click="openEdit(company)"
-                                    class="flex flex-1 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-[11.5px] font-bold text-slate-600 transition hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700 active:scale-[0.99]"
-                                >
-                                    <Pencil :size="14" />
-                                    Modificar
                                 </button>
 
                                 <button
@@ -696,6 +850,17 @@ watch(
                                     class="flex items-center justify-center rounded-lg border border-rose-100 bg-rose-50/60 px-3 py-2.5 text-rose-600 transition hover:border-rose-200 hover:bg-rose-100 active:scale-[0.99]"
                                 >
                                     <PowerOff :size="14" />
+                                </button>
+
+                                <button
+                                    v-else
+                                    type="button"
+                                    aria-label="Activar empresa"
+                                    title="Activar empresa"
+                                    @click="activateCompany(company)"
+                                    class="flex items-center justify-center rounded-lg border border-emerald-100 bg-emerald-50/60 px-3 py-2.5 text-emerald-700 transition hover:border-emerald-200 hover:bg-emerald-100 active:scale-[0.99]"
+                                >
+                                    <CircleCheck :size="14" />
                                 </button>
                             </div>
                         </div>
@@ -718,6 +883,17 @@ watch(
             :saving="saving"
             @close="modalOpen = false"
             @save="saveCompany"
+        />
+
+        <CompanyDetailModal
+            :open="detailOpen"
+            :company="detailCompany"
+            :branches="detailBranches"
+            :loading="detailLoading"
+            @close="closeDetail"
+            @edit="editFromDetail"
+            @toggle-active="toggleFromDetail"
+            @branches="branchesFromDetail"
         />
     </div>
 </template>

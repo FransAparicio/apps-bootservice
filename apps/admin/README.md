@@ -4,7 +4,7 @@
 
 # BootService ERP · Panel Administrativo
 
-**Frontend administrativo premium para la gestión de personas, empresas y sucursales.**
+**Frontend administrativo premium para la gestión de personas, empresas, sucursales y usuarios.**
 
 <p>
   <img src="https://img.shields.io/badge/Vue_3-41B883?style=for-the-badge&logo=vuedotjs&logoColor=white" alt="Vue 3" />
@@ -37,7 +37,7 @@
 
 **BootService ERP** es una plataforma de administración empresarial construida como monorepositorio. Este paquete (`apps/admin`) contiene el panel administrativo: una SPA desarrollada con **Vue 3**, **TypeScript** y **Tailwind CSS 4**, conectada por REST a una API **NestJS** con **PostgreSQL**.
 
-El panel consume los módulos de **Personas**, **Empresas** y **Sucursales**, con operaciones de listado, búsqueda, filtrado, paginación, alta, edición y desactivación lógica. La interfaz incorpora un sistema de diseño propio con tarjetas premium, selects personalizados, modales, skeletons de carga, alertas y diseño responsive.
+El panel consume los módulos de **Personas**, **Empresas** y **Sucursales**, con operaciones de listado, búsqueda, filtrado, paginación, alta, edición, desactivación lógica y reactivación independiente por módulo. La interfaz incorpora un sistema de diseño propio con tarjetas premium, selects personalizados, modales, skeletons de carga, alertas y diseño responsive.
 
 > 🎨 Interfaz en español, pensada para operación administrativa real: jerarquía visual clara, estados vacíos cuidados, feedback inmediato y navegación consistente en escritorio y móvil.
 
@@ -45,11 +45,14 @@ El panel consume los módulos de **Personas**, **Empresas** y **Sucursales**, co
 
 ## Características principales
 
-- **Dashboard ejecutivo** con indicadores de personas, empresas y sucursales, estado de la API, accesos rápidos y actividad reciente.
+- **Dashboard ejecutivo** con indicadores de personas, empresas, sucursales y usuarios, estado de la API, accesos rápidos y actividad reciente.
 - **CRUD completo** de personas naturales y jurídicas.
 - **CRUD completo** de empresas con datos corporativos y fiscales.
 - **CRUD completo** de sucursales asociadas a una empresa.
-- **Búsqueda y filtros** por texto, estado, tipo de persona y empresa.
+- **CRUD completo** de usuarios con credenciales, cambio de contraseña y estado de cuenta.
+- **Vistas de detalle ("Ver")** para cada módulo, con tarjeta de presentación limpia, datos de contacto y acciones rápidas.
+- **Ficha de empresa con sucursales** y **exportación de kardex a PDF** (empresa + listado de sucursales) desde el detalle.
+- **Búsqueda y filtros** por texto, estado, tipo de persona y empresa, con búsqueda en vivo (debounce) mientras se escribe.
 - **Paginación numerada** con indicador de registros mostrados.
 - **Selects premium personalizados**: panel flotante, iconos, check de selección, navegación por teclado y cierre al hacer clic fuera.
 - **Modales accesibles** con validación en cliente y estados de guardado.
@@ -91,7 +94,7 @@ El panel consume los módulos de **Personas**, **Empresas** y **Sucursales**, co
       <td align="center"><img src="https://cdn.simpleicons.org/pinia/FFD859" width="26" height="26" alt="Pinia" /></td>
       <td><strong>Pinia</strong></td>
       <td><code>^4.1.0</code></td>
-      <td>Estado global de personas, empresas y sucursales.</td>
+      <td>Estado global de personas, empresas, sucursales y usuarios.</td>
     </tr>
     <tr>
       <td align="center"><img src="https://cdn.simpleicons.org/axios/5A29E4" width="26" height="26" alt="Axios" /></td>
@@ -324,13 +327,24 @@ bootservice/
 │   │   │   ├── components/
 │   │   │   │   ├── ui/
 │   │   │   │   │   ├── BaseInput.vue
+│   │   │   │   │   ├── BasePasswordInput.vue
 │   │   │   │   │   ├── BaseSelect.vue
+│   │   │   │   │   ├── DetailCard.vue
+│   │   │   │   │   ├── DetailLine.vue
+│   │   │   │   │   ├── DetailModal.vue
+│   │   │   │   │   ├── DetailPill.vue
 │   │   │   │   │   ├── PaginationBar.vue
 │   │   │   │   │   ├── StatCard.vue
 │   │   │   │   │   └── StatusBadge.vue
+│   │   │   │   ├── PersonDetailModal.vue
+│   │   │   │   ├── CompanyDetailModal.vue
+│   │   │   │   ├── BranchDetailModal.vue
+│   │   │   │   ├── UserDetailModal.vue
 │   │   │   │   ├── PersonFormModal.vue
 │   │   │   │   ├── CompanyFormModal.vue
-│   │   │   │   └── BranchFormModal.vue
+│   │   │   │   ├── BranchFormModal.vue
+│   │   │   │   ├── UserFormModal.vue
+│   │   │   │   └── UserPasswordModal.vue
 │   │   │   ├── layouts/
 │   │   │   │   └── AdminLayout.vue
 │   │   │   ├── router/
@@ -341,17 +355,24 @@ bootservice/
 │   │   │   ├── stores/
 │   │   │   │   ├── persons.ts
 │   │   │   │   ├── companies.ts
-│   │   │   │   └── branches.ts
+│   │   │   │   ├── branches.ts
+│   │   │   │   └── users.ts
 │   │   │   ├── types/
 │   │   │   │   ├── person.ts
 │   │   │   │   ├── company.ts
 │   │   │   │   ├── branch.ts
+│   │   │   │   ├── user.ts
 │   │   │   │   └── ui.ts
+│   │   │   ├── utils/
+│   │   │   │   ├── companyKardex.ts
+│   │   │   │   ├── debounce.ts
+│   │   │   │   └── format.ts
 │   │   │   ├── views/
 │   │   │   │   ├── DashboardView.vue
 │   │   │   │   ├── PersonsView.vue
 │   │   │   │   ├── CompaniesView.vue
-│   │   │   │   └── BranchesView.vue
+│   │   │   │   ├── BranchesView.vue
+│   │   │   │   └── UsersView.vue
 │   │   │   ├── App.vue
 │   │   │   ├── main.ts
 │   │   │   └── style.css
@@ -487,6 +508,7 @@ http://localhost:3000/docs
 | `/persons` | `PersonsView` | Gestión de personas naturales y jurídicas. |
 | `/companies` | `CompaniesView` | Gestión de empresas y datos fiscales. |
 | `/branches` | `BranchesView` | Gestión de sucursales por empresa. |
+| `/users` | `UsersView` | Gestión de cuentas, credenciales y accesos. |
 
 ### Enlaces profundos
 
@@ -504,9 +526,11 @@ La URL base configurada es `http://localhost:3000/api/v1`.
 | Método | Endpoint | Uso en el panel |
 |---|---|---|
 | `GET` | `/persons` | Listado paginado con filtros. |
+| `GET` | `/persons/:id` | Detalle de una persona. |
 | `POST` | `/persons` | Registrar persona. |
 | `PUT` | `/persons/:id` | Modificar persona. |
-| `DELETE` | `/persons/:id` | Desactivación lógica. |
+| `PATCH` | `/persons/:id/activate` | Reactivar persona. |
+| `PATCH` | `/persons/:id/deactivate` | Desactivación lógica. |
 
 Parámetros de consulta: `page`, `limit`, `search`, `personType`, `isActive`.
 
@@ -515,9 +539,11 @@ Parámetros de consulta: `page`, `limit`, `search`, `personType`, `isActive`.
 | Método | Endpoint | Uso en el panel |
 |---|---|---|
 | `GET` | `/companies` | Listado paginado con filtros. |
+| `GET` | `/companies/:id` | Detalle de una empresa. |
 | `POST` | `/companies` | Registrar empresa. |
 | `PUT` | `/companies/:id` | Modificar empresa. |
-| `DELETE` | `/companies/:id` | Desactivación lógica. |
+| `PATCH` | `/companies/:id/activate` | Reactivar empresa. |
+| `PATCH` | `/companies/:id/deactivate` | Desactivación lógica. |
 
 Parámetros de consulta: `page`, `limit`, `search`, `isActive`.
 
@@ -526,13 +552,27 @@ Parámetros de consulta: `page`, `limit`, `search`, `isActive`.
 | Método | Endpoint | Uso en el panel |
 |---|---|---|
 | `GET` | `/branches` | Listado paginado con filtros. |
+| `GET` | `/branches/:id` | Detalle de una sucursal. |
 | `POST` | `/branches` | Registrar sucursal. |
 | `PUT` | `/branches/:id` | Modificar sucursal. |
-| `DELETE` | `/branches/:id` | Desactivación lógica. |
+| `PATCH` | `/branches/:id/activate` | Reactivar sucursal. |
+| `PATCH` | `/branches/:id/deactivate` | Desactivación lógica. |
 
 Parámetros de consulta: `page`, `limit`, `search`, `companyId`, `isActive`.
 
-> Los endpoints `GET /persons/:id`, `GET /companies/:id` y `GET /branches/:id` también existen en la API y pueden usarse para futuras vistas de detalle.
+### Usuarios
+
+| Método | Endpoint | Uso en el panel |
+|---|---|---|
+| `GET` | `/users` | Listado paginado con búsqueda y estado. |
+| `GET` | `/users/:id` | Detalle de un usuario. |
+| `POST` | `/users` | Registrar usuario con contraseña. |
+| `PUT` | `/users/:id` | Modificar correo y nombre de usuario. |
+| `PATCH` | `/users/:id/password` | Cambiar la contraseña. |
+| `PATCH` | `/users/:id/activate` | Reactivar usuario. |
+| `PATCH` | `/users/:id/deactivate` | Desactivación lógica. |
+
+Parámetros de consulta: `page`, `limit`, `search`, `isActive`.
 
 ### Formato de listado esperado
 
@@ -605,6 +645,21 @@ interface Branch {
 }
 ```
 
+### Usuario
+
+```ts
+interface User {
+    id: string;
+    email: string;
+    username: string | null;
+    isActive: boolean;
+    emailVerifiedAt: string | null;
+    lastLoginAt: string | null;
+    createdAt: string;
+    updatedAt: string;
+}
+```
+
 ---
 
 ## Sistema de diseño
@@ -624,6 +679,7 @@ El panel utiliza un sistema de diseño centralizado en `src/style.css` sobre Tai
 | Componente | Función |
 |---|---|
 | `BaseInput.vue` | Input con label, icono, hint y estado de error. |
+| `BasePasswordInput.vue` | Input de contraseña con visibilidad alternable. |
 | `BaseSelect.vue` | Select personalizado accesible con navegación por teclado. |
 | `PaginationBar.vue` | Paginación numerada reutilizable. |
 | `StatCard.vue` | Tarjeta de indicador con icono, badge y acento de color. |
@@ -662,11 +718,8 @@ pnpm preview
 ## Limitaciones actuales
 
 1. **Sin autenticación ni RBAC:** el panel es una base administrativa sin login.
-2. **Sin reactivación desde el panel:** la API expone desactivación lógica, pero no reactivación efectiva:
-   - `UpdateCompanyDto` no incluye `isActive`.
-   - En sucursales, `UpdateBranchDto` declara `isActive`, pero el servicio no lo aplica.
-3. **Selector de empresas:** carga hasta 100 empresas (límite máximo de la API). Para volúmenes mayores se recomienda búsqueda remota.
-4. **Documentación viva:** las versiones indicadas corresponden a las dependencias declaradas en `apps/admin/package.json` y `apps/api/package.json`.
+2. **Selector de empresas:** carga hasta 100 empresas (límite máximo de la API). Para volúmenes mayores se recomienda búsqueda remota.
+3. **Documentación viva:** las versiones indicadas corresponden a las dependencias declaradas en `apps/admin/package.json` y `apps/api/package.json`.
 
 ---
 

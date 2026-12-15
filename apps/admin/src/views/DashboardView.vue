@@ -18,11 +18,13 @@ import {
     Phone,
     Building2,
     Store,
+    UserCog,
 } from 'lucide-vue-next';
 
 import { usePersonsStore } from '../stores/persons';
 import { useCompaniesStore } from '../stores/companies';
 import { useBranchesStore } from '../stores/branches';
+import { useUsersStore } from '../stores/users';
 import StatCard from '../components/ui/StatCard.vue';
 import StatusBadge from '../components/ui/StatusBadge.vue';
 
@@ -31,6 +33,7 @@ import type { Person } from '../types/person';
 const store = usePersonsStore();
 const companiesStore = useCompaniesStore();
 const branchesStore = useBranchesStore();
+const usersStore = useUsersStore();
 const router = useRouter();
 
 const apiOnline = ref(false);
@@ -83,10 +86,16 @@ async function loadDashboard(): Promise<void> {
     branchesStore.companyId = '';
     branchesStore.isActive = '';
 
+    usersStore.page = 1;
+    usersStore.limit = 1;
+    usersStore.search = '';
+    usersStore.isActive = '';
+
     const results = await Promise.allSettled([
         store.fetchPersons(),
         companiesStore.fetchCompanies(),
         branchesStore.fetchBranches(),
+        usersStore.fetchUsers(),
     ]);
 
     apiOnline.value = results[0]?.status === 'fulfilled';
@@ -263,7 +272,7 @@ onMounted(loadDashboard);
                 />
             </div>
 
-            <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
                 <StatCard
                     label="Personas registradas"
                     :value="store.total"
@@ -289,6 +298,15 @@ onMounted(loadDashboard);
                     tone="amber"
                     hint="Puntos operativos de las empresas."
                     badge="M03"
+                />
+
+                <StatCard
+                    label="Usuarios registrados"
+                    :value="usersStore.total"
+                    :icon="UserCog"
+                    tone="sky"
+                    hint="Cuentas de acceso al sistema."
+                    badge="M04"
                 />
 
                 <StatCard
@@ -483,6 +501,25 @@ onMounted(loadDashboard);
                                 </span>
                             </span>
                             <ChevronRight :size="15" class="text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-teal-500" />
+                        </button>
+
+                        <button
+                            type="button"
+                            @click="router.push('/users')"
+                            class="group flex w-full items-center gap-3 rounded-xl border border-slate-200/80 bg-white p-3 text-left transition hover:-translate-y-0.5 hover:border-emerald-200 hover:bg-emerald-50/40 hover:shadow-md"
+                        >
+                            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 transition group-hover:bg-emerald-600 group-hover:text-white">
+                                <UserCog :size="17" />
+                            </span>
+                            <span class="min-w-0 flex-1">
+                                <span class="block text-[12px] font-bold text-slate-800">
+                                    Gestionar usuarios
+                                </span>
+                                <span class="block text-[10.5px] text-slate-400">
+                                    {{ usersStore.total }} cuentas registradas
+                                </span>
+                            </span>
+                            <ChevronRight :size="15" class="text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-emerald-500" />
                         </button>
 
                         <a

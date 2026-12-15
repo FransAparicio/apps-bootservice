@@ -75,31 +75,43 @@ export const usePersonsStore = defineStore('persons', () => {
         }
     }
 
-    // REGISTRAR PERSONA
-    async function createPerson(payload: PersonPayload) {
+    // OBTENER DETALLE
+    async function getPerson(id: string): Promise<Person> {
 
-        await api.post('/persons', payload);
+        const response = await api.get<Person>(`/persons/${id}`);
+
+        return response.data;
+    }
+
+    // REGISTRAR PERSONA
+    async function createPerson(payload: PersonPayload): Promise<Person> {
+
+        const response = await api.post<Person>('/persons', payload);
 
         page.value = 1;
 
         await fetchPersons();
+
+        return response.data;
     }
 
     // MODIFICAR PERSONA
     async function updatePerson(
         id: string,
         payload: PersonPayload,
-    ) {
+    ): Promise<Person> {
 
-        await api.put(`/persons/${id}`, payload);
+        const response = await api.put<Person>(`/persons/${id}`, payload);
 
         await fetchPersons();
+
+        return response.data;
     }
 
-    // ELIMINAR LÓGICAMENTE
-    async function deletePerson(id: string) {
+    // DESACTIVAR (ELIMINACIÓN LÓGICA)
+    async function deactivatePerson(id: string): Promise<Person> {
 
-        await api.delete(`/persons/${id}`);
+        const response = await api.patch<Person>(`/persons/${id}/deactivate`);
 
         await fetchPersons();
 
@@ -107,6 +119,18 @@ export const usePersonsStore = defineStore('persons', () => {
             page.value--;
             await fetchPersons();
         }
+
+        return response.data;
+    }
+
+    // REACTIVAR
+    async function activatePerson(id: string): Promise<Person> {
+
+        const response = await api.patch<Person>(`/persons/${id}/activate`);
+
+        await fetchPersons();
+
+        return response.data;
     }
 
     return {
@@ -121,8 +145,10 @@ export const usePersonsStore = defineStore('persons', () => {
         error,
 
         fetchPersons,
+        getPerson,
         createPerson,
         updatePerson,
-        deletePerson,
+        deactivatePerson,
+        activatePerson,
     };
 });

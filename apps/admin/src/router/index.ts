@@ -9,6 +9,7 @@ import DashboardView from '../views/DashboardView.vue';
 import PersonsView from '../views/PersonsView.vue';
 import CompaniesView from '../views/CompaniesView.vue';
 import BranchesView from '../views/BranchesView.vue';
+import UsersView from '../views/UsersView.vue';
 
 const router = createRouter({
 
@@ -54,6 +55,14 @@ const router = createRouter({
                     component: BranchesView,
                     meta: {
                         title: 'Gestión de sucursales',
+                    },
+                },
+                {
+                    path: 'users',
+                    name: 'users',
+                    component: UsersView,
+                    meta: {
+                        title: 'Gestión de usuarios',
                     },
                 },
             ],

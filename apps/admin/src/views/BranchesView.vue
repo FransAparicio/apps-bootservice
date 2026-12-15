@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import Swal from 'sweetalert2';
 
@@ -8,6 +8,7 @@ import {
     Search,
     RefreshCw,
     Pencil,
+    Eye,
     Store,
     Building2,
     Mail,
@@ -20,16 +21,20 @@ import {
     Layers,
     ChevronRight,
     PowerOff,
+    CircleCheck,
 } from 'lucide-vue-next';
 
 import { useBranchesStore } from '../stores/branches';
 import { useCompaniesStore } from '../stores/companies';
 import BranchFormModal from '../components/BranchFormModal.vue';
+import BranchDetailModal from '../components/BranchDetailModal.vue';
 import BaseInput from '../components/ui/BaseInput.vue';
 import BaseSelect from '../components/ui/BaseSelect.vue';
 import StatCard from '../components/ui/StatCard.vue';
 import StatusBadge from '../components/ui/StatusBadge.vue';
 import PaginationBar from '../components/ui/PaginationBar.vue';
+
+import { debounce } from '../utils/debounce';
 
 import type { Branch, BranchPayload } from '../types/branch';
 import type { SelectOption } from '../types/ui';
@@ -40,9 +45,25 @@ const companiesStore = useCompaniesStore();
 const router = useRouter();
 const route = useRoute();
 
+// Búsqueda en vivo mientras el usuario escribe
+const searchNow = debounce(() => {
+    void applyFilters();
+}, 350);
+
+onBeforeUnmount(() => searchNow.cancel());
+
+function submitSearch(): void {
+    searchNow.cancel();
+    void applyFilters();
+}
+
 const modalOpen = ref(false);
 const saving = ref(false);
 const editingBranch = ref<Branch | null>(null);
+
+const detailOpen = ref(false);
+const detailBranch = ref<Branch | null>(null);
+const detailLoading = ref(false);
 
 const statusOptions: SelectOption[] = [
     { label: 'Todos los estados', value: '' },
@@ -119,6 +140,63 @@ function goToCompany(branch: Branch): void {
     });
 }
 
+async function openDetail(branch: Branch): Promise<void> {
+    detailBranch.value = branch;
+    detailOpen.value = true;
+    detailLoading.value = true;
+
+    try {
+        detailBranch.value = await store.getBranch(branch.id);
+    } catch {
+        // Se conserva la información del listado si falla el refresco.
+    } finally {
+        detailLoading.value = false;
+    }
+}
+
+function closeDetail(): void {
+    detailOpen.value = false;
+    detailBranch.value = null;
+}
+
+function editFromDetail(): void {
+    const branch = detailBranch.value;
+
+    closeDetail();
+
+    if (branch) {
+        openEdit(branch);
+    }
+}
+
+function companyFromDetail(): void {
+    const branch = detailBranch.value;
+
+    closeDetail();
+
+    if (branch) {
+        goToCompany(branch);
+    }
+}
+
+async function toggleFromDetail(): Promise<void> {
+    const branch = detailBranch.value;
+
+    if (!branch) return;
+
+    if (branch.isActive) {
+        await deactivateBranch(branch);
+    } else {
+        await activateBranch(branch);
+    }
+
+    try {
+        detailBranch.value = await store.getBranch(branch.id);
+    } catch {
+        // Si el refresco falla, mantenemos el estado previo.
+    }
+}
+
 async function saveBranch(payload: BranchPayload): Promise<void> {
     saving.value = true;
 
@@ -173,7 +251,7 @@ async function deactivateBranch(branch: Branch): Promise<void> {
     if (!result.isConfirmed) return;
 
     try {
-        await store.deleteBranch(branch.id);
+        await store.deactivateBranch(branch.id);
 
         await Swal.fire({
             icon: 'success',
@@ -185,6 +263,40 @@ async function deactivateBranch(branch: Branch): Promise<void> {
         await Swal.fire({
             icon: 'error',
             title: 'No se pudo desactivar',
+            text: store.error || 'Ocurrió un error al procesar la solicitud.',
+            confirmButtonColor: '#0c6444',
+        });
+    }
+}
+
+async function activateBranch(branch: Branch): Promise<void> {
+    const result = await Swal.fire({
+        title: '¿Activar sucursal?',
+        text: `Se activará nuevamente la sucursal ${branch.name}.`,
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonText: 'Sí, activar',
+        cancelButtonText: 'Cancelar',
+        confirmButtonColor: '#0c6444',
+        cancelButtonColor: '#64748b',
+        reverseButtons: true,
+    });
+
+    if (!result.isConfirmed) return;
+
+    try {
+        await store.activateBranch(branch.id);
+
+        await Swal.fire({
+            icon: 'success',
+            title: 'Sucursal activada',
+            text: 'La sucursal fue activada correctamente.',
+            confirmButtonColor: '#0c6444',
+        });
+    } catch {
+        await Swal.fire({
+            icon: 'error',
+            title: 'No se pudo activar',
             text: store.error || 'Ocurrió un error al procesar la solicitud.',
             confirmButtonColor: '#0c6444',
         });
@@ -399,7 +511,8 @@ watch(
                     type="search"
                     placeholder="Código, nombre, dirección o correo..."
                     autocomplete="off"
-                    @keyup.enter="applyFilters"
+                    @update:model-value="searchNow"
+                    @keyup.enter="submitSearch"
                 />
 
                 <div>
@@ -583,6 +696,16 @@ watch(
                                 <td class="px-6 py-3.5">
                                     <div class="flex justify-end gap-1.5">
                                         <button
+                                            type="button"
+                                            title="Ver detalle"
+                                            aria-label="Ver detalle de la sucursal"
+                                            @click="openDetail(branch)"
+                                            class="btn-icon hover:!border-amber-200 hover:!bg-amber-50 hover:!text-amber-700"
+                                        >
+                                            <Eye :size="15" />
+                                        </button>
+
+                                        <button
                                             v-if="branch.company"
                                             type="button"
                                             title="Ver empresa"
@@ -609,6 +732,16 @@ watch(
                                             class="btn-icon hover:!border-rose-200 hover:!bg-rose-50 hover:!text-rose-600"
                                         >
                                             <PowerOff :size="15" />
+                                        </button>
+
+                                        <button
+                                            v-else
+                                            type="button"
+                                            title="Activar sucursal"
+                                            @click="activateBranch(branch)"
+                                            class="btn-icon hover:!border-emerald-200 hover:!bg-emerald-50 hover:!text-emerald-600"
+                                        >
+                                            <CircleCheck :size="15" />
                                         </button>
                                     </div>
                                 </td>
@@ -728,7 +861,27 @@ watch(
                                 </div>
                             </div>
 
-                            <div class="mt-3.5 flex gap-2">
+                            <div class="mt-3.5 grid grid-cols-2 gap-2">
+                                <button
+                                    type="button"
+                                    @click="openDetail(branch)"
+                                    class="flex items-center justify-center gap-2 rounded-lg border border-amber-100 bg-amber-50/70 px-3 py-2.5 text-[11.5px] font-bold text-amber-700 transition hover:border-amber-200 hover:bg-amber-100 active:scale-[0.99]"
+                                >
+                                    <Eye :size="14" />
+                                    Ver detalle
+                                </button>
+
+                                <button
+                                    type="button"
+                                    @click="openEdit(branch)"
+                                    class="flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-[11.5px] font-bold text-slate-600 transition hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700 active:scale-[0.99]"
+                                >
+                                    <Pencil :size="14" />
+                                    Modificar
+                                </button>
+                            </div>
+
+                            <div class="mt-2 flex gap-2">
                                 <button
                                     v-if="branch.company"
                                     type="button"
@@ -740,15 +893,6 @@ watch(
                                 </button>
 
                                 <button
-                                    type="button"
-                                    @click="openEdit(branch)"
-                                    class="flex flex-1 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-[11.5px] font-bold text-slate-600 transition hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700 active:scale-[0.99]"
-                                >
-                                    <Pencil :size="14" />
-                                    Modificar
-                                </button>
-
-                                <button
                                     v-if="branch.isActive"
                                     type="button"
                                     aria-label="Desactivar sucursal"
@@ -757,6 +901,17 @@ watch(
                                     class="flex items-center justify-center rounded-lg border border-rose-100 bg-rose-50/60 px-3 py-2.5 text-rose-600 transition hover:border-rose-200 hover:bg-rose-100 active:scale-[0.99]"
                                 >
                                     <PowerOff :size="14" />
+                                </button>
+
+                                <button
+                                    v-else
+                                    type="button"
+                                    aria-label="Activar sucursal"
+                                    title="Activar sucursal"
+                                    @click="activateBranch(branch)"
+                                    class="flex items-center justify-center rounded-lg border border-emerald-100 bg-emerald-50/60 px-3 py-2.5 text-emerald-700 transition hover:border-emerald-200 hover:bg-emerald-100 active:scale-[0.99]"
+                                >
+                                    <CircleCheck :size="14" />
                                 </button>
                             </div>
                         </div>
@@ -780,6 +935,16 @@ watch(
             :default-company-id="store.companyId"
             @close="modalOpen = false"
             @save="saveBranch"
+        />
+
+        <BranchDetailModal
+            :open="detailOpen"
+            :branch="detailBranch"
+            :loading="detailLoading"
+            @close="closeDetail"
+            @edit="editFromDetail"
+            @toggle-active="toggleFromDetail"
+            @company="companyFromDetail"
         />
     </div>
 </template>

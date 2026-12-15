@@ -9,6 +9,7 @@ import type {
     CompanyPayload,
     PaginatedCompanies,
 } from '../types/company';
+import type { Branch, PaginatedBranches } from '../types/branch';
 
 export const useCompaniesStore = defineStore('companies', () => {
     const companies = ref<Company[]>([]);
@@ -80,28 +81,57 @@ export const useCompaniesStore = defineStore('companies', () => {
         }
     }
 
+    // OBTENER DETALLE
+    async function getCompany(id: string): Promise<Company> {
+        const response = await api.get<Company>(`/companies/${id}`);
+
+        return response.data;
+    }
+
+    // SUCURSALES DE LA EMPRESA (PARA LA FICHA DE DETALLE)
+    async function getCompanyBranches(
+        id: string,
+        limit = 50,
+    ): Promise<Branch[]> {
+        const response = await api.get<PaginatedBranches>('/branches', {
+            params: {
+                companyId: id,
+                page: 1,
+                limit,
+            },
+        });
+
+        return response.data.data;
+    }
+
     // REGISTRAR EMPRESA
-    async function createCompany(payload: CompanyPayload): Promise<void> {
-        await api.post('/companies', payload);
+    async function createCompany(payload: CompanyPayload): Promise<Company> {
+        const response = await api.post<Company>('/companies', payload);
 
         page.value = 1;
 
         await Promise.all([fetchCompanies(), fetchOptions()]);
+
+        return response.data;
     }
 
     // MODIFICAR EMPRESA
     async function updateCompany(
         id: string,
         payload: CompanyPayload,
-    ): Promise<void> {
-        await api.put(`/companies/${id}`, payload);
+    ): Promise<Company> {
+        const response = await api.put<Company>(`/companies/${id}`, payload);
 
         await Promise.all([fetchCompanies(), fetchOptions()]);
+
+        return response.data;
     }
 
     // DESACTIVAR EMPRESA
-    async function deleteCompany(id: string): Promise<void> {
-        await api.delete(`/companies/${id}`);
+    async function deactivateCompany(id: string): Promise<Company> {
+        const response = await api.patch<Company>(
+            `/companies/${id}/deactivate`,
+        );
 
         await fetchCompanies();
 
@@ -111,6 +141,17 @@ export const useCompaniesStore = defineStore('companies', () => {
         }
 
         await fetchOptions();
+
+        return response.data;
+    }
+
+    // REACTIVAR EMPRESA
+    async function activateCompany(id: string): Promise<Company> {
+        const response = await api.patch<Company>(`/companies/${id}/activate`);
+
+        await Promise.all([fetchCompanies(), fetchOptions()]);
+
+        return response.data;
     }
 
     return {
@@ -127,8 +168,11 @@ export const useCompaniesStore = defineStore('companies', () => {
 
         fetchCompanies,
         fetchOptions,
+        getCompany,
+        getCompanyBranches,
         createCompany,
         updateCompany,
-        deleteCompany,
+        deactivateCompany,
+        activateCompany,
     };
 });
