@@ -1,19 +1,16 @@
 import {
     Body,
     Controller,
-    Delete,
     Get,
-    HttpCode,
-    HttpStatus,
     Param,
     ParseUUIDPipe,
+    Patch,
     Post,
     Put,
     Query,
 } from '@nestjs/common';
 import {
     ApiCreatedResponse,
-    ApiNoContentResponse,
     ApiOkResponse,
     ApiOperation,
     ApiParam,
@@ -65,12 +62,19 @@ export class PersonsController {
         return this.personsService.update(id, dto);
     }
 
-    @Delete(':id')
-    @HttpCode(HttpStatus.NO_CONTENT)
-    @ApiOperation({ summary: 'Elimina una persona' })
+    @Patch(':id/activate')
+    @ApiOperation({ summary: 'Activa una persona desactivada' })
     @ApiParam({ name: 'id', format: 'uuid' })
-    @ApiNoContentResponse()
-    async remove(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
-        await this.personsService.remove(id);
+    @ApiOkResponse({ type: Person })
+    activate(@Param('id', ParseUUIDPipe) id: string): Promise<Person> {
+        return this.personsService.activate(id);
+    }
+
+    @Patch(':id/deactivate')
+    @ApiOperation({ summary: 'Desactiva una persona (borrado lógico)' })
+    @ApiParam({ name: 'id', format: 'uuid' })
+    @ApiOkResponse({ type: Person })
+    deactivate(@Param('id', ParseUUIDPipe) id: string): Promise<Person> {
+        return this.personsService.deactivate(id);
     }
 }

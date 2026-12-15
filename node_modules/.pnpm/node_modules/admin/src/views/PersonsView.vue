@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import Swal from 'sweetalert2';
 
 import {
@@ -7,6 +7,7 @@ import {
     Search,
     RefreshCw,
     Pencil,
+    Eye,
     UserX,
     Users,
     ChevronLeft,
@@ -18,24 +19,44 @@ import {
     Layers,
     RotateCcw,
     UserRound,
+    UserCheck,
     Activity,
 } from 'lucide-vue-next';
 
 import { usePersonsStore } from '../stores/persons';
 import PersonFormModal from '../components/PersonFormModal.vue';
+import PersonDetailModal from '../components/PersonDetailModal.vue';
 import BaseInput from '../components/ui/BaseInput.vue';
 import BaseSelect from '../components/ui/BaseSelect.vue';
 import StatCard from '../components/ui/StatCard.vue';
 import StatusBadge from '../components/ui/StatusBadge.vue';
+
+import { debounce } from '../utils/debounce';
 
 import type { Person, PersonPayload, PersonType } from '../types/person';
 import type { SelectOption } from '../types/ui';
 
 const store = usePersonsStore();
 
+// Búsqueda en vivo mientras el usuario escribe
+const searchNow = debounce(() => {
+    void applyFilters();
+}, 350);
+
+onBeforeUnmount(() => searchNow.cancel());
+
+function submitSearch(): void {
+    searchNow.cancel();
+    void applyFilters();
+}
+
 const modalOpen = ref(false);
 const saving = ref(false);
 const editingPerson = ref<Person | null>(null);
+
+const detailOpen = ref(false);
+const detailPerson = ref<Person | null>(null);
+const detailLoading = ref(false);
 
 const personTypeOptions: SelectOption[] = [
     { label: 'Todos los tipos', value: '' },
@@ -138,6 +159,53 @@ function openEdit(person: Person): void {
     modalOpen.value = true;
 }
 
+async function openDetail(person: Person): Promise<void> {
+    detailPerson.value = person;
+    detailOpen.value = true;
+    detailLoading.value = true;
+
+    try {
+        detailPerson.value = await store.getPerson(person.id);
+    } catch {
+        // Se conserva la información del listado si falla el refresco.
+    } finally {
+        detailLoading.value = false;
+    }
+}
+
+function closeDetail(): void {
+    detailOpen.value = false;
+    detailPerson.value = null;
+}
+
+function editFromDetail(): void {
+    const person = detailPerson.value;
+
+    closeDetail();
+
+    if (person) {
+        openEdit(person);
+    }
+}
+
+async function toggleFromDetail(): Promise<void> {
+    const person = detailPerson.value;
+
+    if (!person) return;
+
+    if (person.isActive) {
+        await deactivatePerson(person);
+    } else {
+        await activatePerson(person);
+    }
+
+    try {
+        detailPerson.value = await store.getPerson(person.id);
+    } catch {
+        // Si el refresco falla, mantenemos el estado previo.
+    }
+}
+
 async function savePerson(payload: PersonPayload): Promise<void> {
     saving.value = true;
 
@@ -192,7 +260,7 @@ async function deactivatePerson(person: Person): Promise<void> {
     if (!result.isConfirmed) return;
 
     try {
-        await store.deletePerson(person.id);
+        await store.deactivatePerson(person.id);
 
         await Swal.fire({
             icon: 'success',
@@ -204,6 +272,40 @@ async function deactivatePerson(person: Person): Promise<void> {
         await Swal.fire({
             icon: 'error',
             title: 'No se pudo desactivar',
+            text: store.error || 'Ocurrió un error al procesar la solicitud.',
+            confirmButtonColor: '#0c6444',
+        });
+    }
+}
+
+async function activatePerson(person: Person): Promise<void> {
+    const result = await Swal.fire({
+        title: '¿Activar persona?',
+        text: `Se activará nuevamente el registro de ${personName(person)}.`,
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonText: 'Sí, activar',
+        cancelButtonText: 'Cancelar',
+        confirmButtonColor: '#0c6444',
+        cancelButtonColor: '#64748b',
+        reverseButtons: true,
+    });
+
+    if (!result.isConfirmed) return;
+
+    try {
+        await store.activatePerson(person.id);
+
+        await Swal.fire({
+            icon: 'success',
+            title: 'Registro activado',
+            text: 'La persona fue activada correctamente.',
+            confirmButtonColor: '#0c6444',
+        });
+    } catch {
+        await Swal.fire({
+            icon: 'error',
+            title: 'No se pudo activar',
             text: store.error || 'Ocurrió un error al procesar la solicitud.',
             confirmButtonColor: '#0c6444',
         });
@@ -406,7 +508,8 @@ onMounted(async () => {
                     type="search"
                     placeholder="Nombre, documento o correo..."
                     autocomplete="off"
-                    @keyup.enter="applyFilters"
+                    @update:model-value="searchNow"
+                    @keyup.enter="submitSearch"
                 />
 
                 <div>
@@ -595,6 +698,16 @@ onMounted(async () => {
                                     <div class="flex justify-end gap-1.5">
                                         <button
                                             type="button"
+                                            title="Ver detalle"
+                                            aria-label="Ver detalle de la persona"
+                                            @click="openDetail(person)"
+                                            class="btn-icon hover:!border-brand-200 hover:!bg-brand-50 hover:!text-brand-700"
+                                        >
+                                            <Eye :size="15" />
+                                        </button>
+
+                                        <button
+                                            type="button"
                                             title="Modificar persona"
                                             @click="openEdit(person)"
                                             class="btn-icon"
@@ -610,6 +723,16 @@ onMounted(async () => {
                                             class="btn-icon hover:!border-rose-200 hover:!bg-rose-50 hover:!text-rose-600"
                                         >
                                             <UserX :size="15" />
+                                        </button>
+
+                                        <button
+                                            v-else
+                                            type="button"
+                                            title="Activar persona"
+                                            @click="activatePerson(person)"
+                                            class="btn-icon hover:!border-emerald-200 hover:!bg-emerald-50 hover:!text-emerald-600"
+                                        >
+                                            <UserCheck :size="15" />
                                         </button>
                                     </div>
                                 </td>
@@ -718,24 +841,45 @@ onMounted(async () => {
                                 </div>
                             </div>
 
-                            <div class="mt-3.5 flex gap-2">
+                            <div class="mt-3.5 grid grid-cols-2 gap-2">
+                                <button
+                                    type="button"
+                                    @click="openDetail(person)"
+                                    class="flex items-center justify-center gap-2 rounded-lg border border-brand-100 bg-brand-50/70 px-3 py-2.5 text-[11.5px] font-bold text-brand-700 transition hover:border-brand-200 hover:bg-brand-100 active:scale-[0.99]"
+                                >
+                                    <Eye :size="14" />
+                                    Ver detalle
+                                </button>
+
                                 <button
                                     type="button"
                                     @click="openEdit(person)"
-                                    class="flex flex-1 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-[11.5px] font-bold text-slate-600 transition hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700 active:scale-[0.99]"
+                                    class="flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-[11.5px] font-bold text-slate-600 transition hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700 active:scale-[0.99]"
                                 >
                                     <Pencil :size="14" />
                                     Modificar
                                 </button>
+                            </div>
 
+                            <div class="mt-2">
                                 <button
                                     v-if="person.isActive"
                                     type="button"
                                     @click="deactivatePerson(person)"
-                                    class="flex flex-1 items-center justify-center gap-2 rounded-lg border border-rose-100 bg-rose-50/60 px-3 py-2.5 text-[11.5px] font-bold text-rose-600 transition hover:border-rose-200 hover:bg-rose-100 active:scale-[0.99]"
+                                    class="flex w-full items-center justify-center gap-2 rounded-lg border border-rose-100 bg-rose-50/60 px-3 py-2.5 text-[11.5px] font-bold text-rose-600 transition hover:border-rose-200 hover:bg-rose-100 active:scale-[0.99]"
                                 >
                                     <UserX :size="14" />
                                     Desactivar
+                                </button>
+
+                                <button
+                                    v-else
+                                    type="button"
+                                    @click="activatePerson(person)"
+                                    class="flex w-full items-center justify-center gap-2 rounded-lg border border-emerald-100 bg-emerald-50/60 px-3 py-2.5 text-[11.5px] font-bold text-emerald-700 transition hover:border-emerald-200 hover:bg-emerald-100 active:scale-[0.99]"
+                                >
+                                    <UserCheck :size="14" />
+                                    Activar
                                 </button>
                             </div>
                         </div>
@@ -807,6 +951,15 @@ onMounted(async () => {
             :saving="saving"
             @close="modalOpen = false"
             @save="savePerson"
+        />
+
+        <PersonDetailModal
+            :open="detailOpen"
+            :person="detailPerson"
+            :loading="detailLoading"
+            @close="closeDetail"
+            @edit="editFromDetail"
+            @toggle-active="toggleFromDetail"
         />
     </div>
 </template>
