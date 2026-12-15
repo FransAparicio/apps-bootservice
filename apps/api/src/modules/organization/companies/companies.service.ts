@@ -109,12 +109,33 @@ export class CompaniesService {
     }
 
 
-    // DESACTIVAR EMPRESA (ELIMINACION LOGICA)
-    async remove(id: string): Promise<Company> {
+    // ACTIVAR EMPRESA
+    async activate(id: string): Promise<Company> {
+
+        return this.setActive(id, true);
+    }
+
+
+    // DESACTIVAR EMPRESA
+    async deactivate(id: string): Promise<Company> {
+
+        return this.setActive(id, false);
+    }
+
+
+    // CAMBIAR ESTADO DE LA EMPRESA (IDEMPOTENTE)
+    private async setActive(
+        id: string,
+        isActive: boolean,
+    ): Promise<Company> {
 
         const company = await this.findOne(id);
 
-        company.isActive = false;
+        if (company.isActive === isActive) {
+            return company;
+        }
+
+        company.isActive = isActive;
 
         return this.repository.save(company);
     }

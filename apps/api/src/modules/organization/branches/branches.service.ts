@@ -131,12 +131,33 @@ export class BranchesService {
     }
 
 
-    // DESACTIVAR SUCURSAL (ELIMINACION LOGICA)
-    async remove(id: string): Promise<Branch> {
+    // ACTIVAR SUCURSAL
+    async activate(id: string): Promise<Branch> {
+
+        return this.setActive(id, true);
+    }
+
+
+    // DESACTIVAR SUCURSAL
+    async deactivate(id: string): Promise<Branch> {
+
+        return this.setActive(id, false);
+    }
+
+
+    // CAMBIAR ESTADO DE LA SUCURSAL (IDEMPOTENTE)
+    private async setActive(
+        id: string,
+        isActive: boolean,
+    ): Promise<Branch> {
 
         const branch = await this.findOne(id);
 
-        branch.isActive = false;
+        if (branch.isActive === isActive) {
+            return branch;
+        }
+
+        branch.isActive = isActive;
 
         return this.repository.save(branch);
     }

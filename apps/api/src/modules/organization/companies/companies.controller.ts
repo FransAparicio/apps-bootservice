@@ -2,10 +2,10 @@
 import {
     Body,
     Controller,
-    Delete,
     Get,
     Param,
     ParseUUIDPipe,
+    Patch,
     Post,
     Put,
     Query,
@@ -128,8 +128,31 @@ export class CompaniesController {
     }
 
 
+    // ACTIVAR
+    @Patch(':id/activate')
+    @ApiOperation({
+        summary: 'Activar una empresa desactivada',
+    })
+    @ApiParam({
+        name: 'id',
+        description: 'UUID de la empresa',
+    })
+    @ApiOkResponse({
+        type: Company,
+    })
+    @ApiNotFoundResponse({
+        description: 'Empresa no encontrada',
+    })
+    activate(
+        @Param('id', ParseUUIDPipe) id: string,
+    ): Promise<Company> {
+
+        return this.companiesService.activate(id);
+    }
+
+
     // DESACTIVAR
-    @Delete(':id')
+    @Patch(':id/deactivate')
     @ApiOperation({
         summary: 'Desactivar una empresa',
         description: 'Realiza una eliminación lógica, conservando los datos.',
@@ -139,20 +162,15 @@ export class CompaniesController {
         description: 'UUID de la empresa',
     })
     @ApiOkResponse({
-        description: 'Empresa desactivada correctamente',
+        type: Company,
     })
     @ApiNotFoundResponse({
         description: 'Empresa no encontrada',
     })
-    async remove(
+    deactivate(
         @Param('id', ParseUUIDPipe) id: string,
-    ): Promise<{ message: string; data: Company }> {
+    ): Promise<Company> {
 
-        const company = await this.companiesService.remove(id);
-
-        return {
-            message: 'Empresa desactivada correctamente',
-            data: company,
-        };
+        return this.companiesService.deactivate(id);
     }
 }

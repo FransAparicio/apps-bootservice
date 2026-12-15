@@ -1,10 +1,10 @@
 import {
     Body,
     Controller,
-    Delete,
     Get,
     Param,
     ParseUUIDPipe,
+    Patch,
     Post,
     Put,
     Query,
@@ -131,8 +131,31 @@ export class BranchesController {
     }
 
 
+    // ACTIVAR
+    @Patch(':id/activate')
+    @ApiOperation({
+        summary: 'Activar una sucursal desactivada',
+    })
+    @ApiParam({
+        name: 'id',
+        description: 'UUID de la sucursal',
+    })
+    @ApiOkResponse({
+        type: Branch,
+    })
+    @ApiNotFoundResponse({
+        description: 'Sucursal no encontrada',
+    })
+    activate(
+        @Param('id', ParseUUIDPipe) id: string,
+    ): Promise<Branch> {
+
+        return this.branchesService.activate(id);
+    }
+
+
     // DESACTIVAR
-    @Delete(':id')
+    @Patch(':id/deactivate')
     @ApiOperation({
         summary: 'Desactivar una sucursal',
         description: 'Realiza una eliminación lógica, conservando los datos.',
@@ -142,20 +165,15 @@ export class BranchesController {
         description: 'UUID de la sucursal',
     })
     @ApiOkResponse({
-        description: 'Sucursal desactivada correctamente',
+        type: Branch,
     })
     @ApiNotFoundResponse({
         description: 'Sucursal no encontrada',
     })
-    async remove(
+    deactivate(
         @Param('id', ParseUUIDPipe) id: string,
-    ): Promise<{ message: string; data: Branch }> {
+    ): Promise<Branch> {
 
-        const branch = await this.branchesService.remove(id);
-
-        return {
-            message: 'Sucursal desactivada correctamente',
-            data: branch,
-        };
+        return this.branchesService.deactivate(id);
     }
 }

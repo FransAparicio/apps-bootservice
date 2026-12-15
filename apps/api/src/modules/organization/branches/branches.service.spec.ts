@@ -207,10 +207,41 @@ describe('BranchesService', () => {
         repository.findOne.mockResolvedValue(existing);
         repository.save.mockImplementation(async (branch: Branch) => branch);
 
-        await service.remove('branch-uuid');
+        await service.deactivate('branch-uuid');
 
         expect(repository.save).toHaveBeenCalledWith(
             expect.objectContaining({ id: 'branch-uuid', isActive: false }),
         );
+    });
+
+    it('reactiva una sucursal desactivada', async () => {
+        const existing = {
+            id: 'branch-uuid',
+            isActive: false,
+        } as Branch;
+
+        repository.findOne.mockResolvedValue(existing);
+        repository.save.mockImplementation(async (branch: Branch) => branch);
+
+        const branch = await service.activate('branch-uuid');
+
+        expect(branch.isActive).toBe(true);
+        expect(repository.save).toHaveBeenCalledWith(
+            expect.objectContaining({ id: 'branch-uuid', isActive: true }),
+        );
+    });
+
+    it('no vuelve a guardar una sucursal que ya está activa', async () => {
+        const existing = {
+            id: 'branch-uuid',
+            isActive: true,
+        } as Branch;
+
+        repository.findOne.mockResolvedValue(existing);
+
+        const branch = await service.activate('branch-uuid');
+
+        expect(branch.isActive).toBe(true);
+        expect(repository.save).not.toHaveBeenCalled();
     });
 });

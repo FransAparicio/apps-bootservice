@@ -5,7 +5,7 @@
 <h1 align="center">BootService API</h1>
 
 <p align="center">
-  API REST modular para la gestión de personas, empresas y sucursales.<br />
+  API REST modular para la gestión de personas, empresas, sucursales y usuarios.<br />
   Construida con <strong>NestJS 12</strong>, <strong>TypeORM 1</strong> y <strong>PostgreSQL</strong>, con validación,
   documentación Swagger, migraciones versionadas y pruebas automatizadas.
 </p>
@@ -31,6 +31,7 @@ versionada (`/api/v1`) para administrar los datos maestros de la organización:
 - **Personas** naturales y jurídicas.
 - **Empresas** con identificación tributaria.
 - **Sucursales** asociadas a cada empresa.
+- **Usuarios** con credenciales y estado de cuenta.
 
 El proyecto sigue una arquitectura modular de NestJS, usa **ESM** (`"type": "module"`),
 persistencia con **TypeORM + PostgreSQL**, y mantiene la base de datos bajo control de
@@ -59,6 +60,7 @@ persistencia con **TypeORM + PostgreSQL**, y mantiene la base de datos bajo cont
 | <img src="https://cdn.simpleicons.org/reactivex/B7178C" width="26" alt="RxJS" /> | **RxJS** | 7.x | Programación reactiva usada por Nest. |
 | <img src="https://cdn.simpleicons.org/nestjs/E0234E" width="26" alt="NestJS Config" /> | **`@nestjs/config`** + **`dotenv`** | 12.x / 18.x | Configuración por variables de entorno. |
 | <img src="https://cdn.simpleicons.org/typescript/3178C6" width="26" alt="class-validator" /> | **`class-validator`** + **`class-transformer`** | 0.15 / 0.5 | Validación y transformación de DTOs. |
+| <img src="https://cdn.simpleicons.org/typescript/3178C6" width="26" alt="bcryptjs" /> | **`bcryptjs`** | 3.x | Hash de contraseñas con bcrypt (12 rondas). |
 | <img src="https://cdn.simpleicons.org/typescript/3178C6" width="26" alt="reflect-metadata" /> | **`reflect-metadata`** | 0.2.x | Metadatos requeridos por decoradores. |
 
 ### Herramientas de desarrollo
@@ -85,6 +87,8 @@ persistencia con **TypeORM + PostgreSQL**, y mantiene la base de datos bajo cont
   tipo y número de documento deben enviarse juntos.
 - Validaciones a nivel de base de datos con `CHECK` constraints.
 - **Borrado lógico** (`is_active = false`), conservando el historial.
+- **Activación y desactivación independientes** mediante `PATCH /:id/activate` y
+  `PATCH /:id/deactivate`.
 
 ### Gestión de empresas
 - CRUD completo de **empresas**.
@@ -92,18 +96,31 @@ persistencia con **TypeORM + PostgreSQL**, y mantiene la base de datos bajo cont
 - **Identificación tributaria única** mediante índice parcial
   (`uq_companies_tax_id` solo aplica cuando `tax_id` no es nulo).
 - Normalización automática: código en mayúsculas, textos sin espacios sobrantes y email en minúsculas.
-- **Borrado lógico**.
+- **Borrado lógico** y **reactivación** independiente.
 
 ### Gestión de sucursales
 - CRUD completo de **sucursales** asociadas a una empresa.
 - **Código único por empresa** (`uq_branches_company_code`).
 - Validación de que la empresa exista antes de crear o mover una sucursal.
 - Las respuestas incluyen los datos de la empresa asociada.
-- **Borrado lógico**.
+- **Borrado lógico** y **reactivación** independiente.
+
+### Gestión de usuarios
+- CRUD completo de **usuarios** con correo único (`uq_users_email`) y nombre de usuario
+  opcional único (`uq_users_username`, índice único parcial).
+- Contraseñas cifradas con **bcrypt** (12 rondas) y nunca expuestas en las respuestas
+  (`password_hash` usa `select: false`).
+- **Cambio de contraseña** mediante `PATCH /users/:id/password`, validando el límite de 72 bytes de bcrypt.
+- Normalización de correo y nombre de usuario a minúsculas, con validación de formato.
+- **Borrado lógico** y **reactivación** independiente.
+- Registro interno (`createInternal`) y registro de cliente (`registerCustomer`).
+- Validaciones a nivel de base de datos: check `chk_users_email` e índices únicos.
 
 ### Características transversales
 - **Paginación** (`page`, `limit`) y **búsqueda insensible a mayúsculas** (`ILIKE`) en todos los listados.
 - **Filtros** por estado (`isActive`) y por empresa (`companyId`).
+- **Activación independiente por módulo**: cada recurso expone `PATCH /:id/activate` y
+  `PATCH /:id/deactivate`; reactivar una empresa no reactiva sus sucursales.
 - **Validación global** con `ValidationPipe`: `whitelist`, `forbidNonWhitelisted` y `transform`.
 - **Manejo consistente de errores**: `400 Bad Request`, `404 Not Found`, `409 Conflict`.
 - **Migraciones versionadas** con TypeORM (sin `synchronize`).
@@ -128,6 +145,8 @@ apps/api/
 │   │   ├── data-source.ts          # Configuración de TypeORM (entidades y migraciones)
 │   │   └── migrations/             # Migraciones versionadas
 │   └── modules/
+│       ├── identity/
+│       │   └── users/              # Usuarios (entidad, DTOs, servicio, controlador)
 │       ├── persons/                # Personas (entidad, DTOs, servicio, controlador)
 │       └── organization/
 │           ├── companies/          # Empresas
@@ -172,7 +191,8 @@ Todos los recursos cuelgan del prefijo **`/api/v1`**.
 | `GET` | `/persons` | Lista con paginación y filtros |
 | `GET` | `/persons/:id` | Obtiene una persona por UUID |
 | `PUT` | `/persons/:id` | Actualiza una persona |
-| `DELETE` | `/persons/:id` | Desactiva una persona (borrado lógico) |
+| `PATCH` | `/persons/:id/activate` | Activa una persona desactivada |
+| `PATCH` | `/persons/:id/deactivate` | Desactiva una persona (borrado lógico) |
 
 Filtros: `search`, `personType`, `isActive`, `page`, `limit`.
 
@@ -184,7 +204,8 @@ Filtros: `search`, `personType`, `isActive`, `page`, `limit`.
 | `GET` | `/companies` | Lista con paginación y filtros |
 | `GET` | `/companies/:id` | Obtiene una empresa por UUID |
 | `PUT` | `/companies/:id` | Actualiza una empresa |
-| `DELETE` | `/companies/:id` | Desactiva una empresa (borrado lógico) |
+| `PATCH` | `/companies/:id/activate` | Activa una empresa desactivada |
+| `PATCH` | `/companies/:id/deactivate` | Desactiva una empresa (borrado lógico) |
 
 Filtros: `search`, `isActive`, `page`, `limit`.
 
@@ -196,9 +217,24 @@ Filtros: `search`, `isActive`, `page`, `limit`.
 | `GET` | `/branches` | Lista con paginación y filtros |
 | `GET` | `/branches/:id` | Obtiene una sucursal por UUID |
 | `PUT` | `/branches/:id` | Actualiza una sucursal |
-| `DELETE` | `/branches/:id` | Desactiva una sucursal (borrado lógico) |
+| `PATCH` | `/branches/:id/activate` | Activa una sucursal desactivada |
+| `PATCH` | `/branches/:id/deactivate` | Desactiva una sucursal (borrado lógico) |
 
 Filtros: `companyId`, `search`, `isActive`, `page`, `limit`.
+
+### Usuarios
+
+| Método | Ruta | Descripción |
+| --- | --- | --- |
+| `POST` | `/users` | Registra un usuario |
+| `GET` | `/users` | Lista con paginación y filtros |
+| `GET` | `/users/:id` | Obtiene un usuario por UUID |
+| `PUT` | `/users/:id` | Actualiza correo y nombre de usuario |
+| `PATCH` | `/users/:id/password` | Cambia la contraseña |
+| `PATCH` | `/users/:id/activate` | Activa un usuario desactivado |
+| `PATCH` | `/users/:id/deactivate` | Desactiva un usuario (borrado lógico) |
+
+Filtros: `search`, `isActive`, `page`, `limit`.
 
 ### Ejemplos
 
@@ -232,6 +268,18 @@ Listar con paginación y búsqueda:
 
 ```bash
 curl "http://localhost:3000/api/v1/companies?search=boot&isActive=true&page=1&limit=20"
+```
+
+Registrar un usuario:
+
+```bash
+curl -X POST http://localhost:3000/api/v1/users \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email": "juan.perez@bootservice.com",
+    "username": "juanperez",
+    "password": "BootService2026"
+  }'
 ```
 
 ---
@@ -331,6 +379,7 @@ Migraciones incluidas:
 | `CreatePersons` | Crea la tabla `persons`. |
 | `AddCompanies` | Crea la tabla `companies` con sus índices y checks. |
 | `AddBranches` | Crea la tabla `branches` con FK a `companies`. |
+| `CreateUsers` | Crea la tabla `users` con sus índices únicos y checks. |
 
 ---
 
@@ -361,7 +410,7 @@ Estado actual:
 | Comprobación | Resultado |
 | --- | --- |
 | `pnpm build` | ✅ Compila sin errores |
-| `pnpm test` | ✅ 18 pruebas unitarias aprobadas |
+| `pnpm test` | ✅ 41 pruebas unitarias aprobadas |
 | `pnpm lint` | ✅ 0 advertencias, 0 errores |
 
 ---
@@ -402,7 +451,8 @@ El comando instala `@nestjs/observe`, lo conecta en `AppModule` y `main.ts`, y e
 
 - **ESM**: `"type": "module"` y imports relativos con extensión `.js`.
 - **Migraciones**: nunca usar `synchronize`; todo cambio de esquema pasa por una migración.
-- **Borrado lógico**: los recursos se desactivan con `is_active`, no se eliminan físicamente.
+- **Borrado lógico**: los recursos se desactivan con `is_active`, no se eliminan físicamente,
+  y pueden reactivarse con `PATCH /:id/activate` sin afectar a otros módulos.
 - **Validación**: los DTOs validan y transforman la entrada; los servicios aplican las reglas de negocio.
 - **Errores HTTP**: `NotFoundException` (404) para recursos inexistentes y `ConflictException`
   (409) para duplicados.

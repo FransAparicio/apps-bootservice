@@ -104,22 +104,33 @@ export class PersonsService {
         return this.repository.save(person);
     }
 
-    // Eliminacion Fisica de la Persona en la DB
-/*    async remove(id: string): Promise<void> {
-        const person = await this.findOne(id);
+    // ACTIVAR PERSONA
+    async activate(id: string): Promise<Person> {
 
-        await this.repository.remove(person);
+        return this.setActive(id, true);
     }
-    */
 
-    // Elimincion Logica de la Persona en la DB
-    async remove(id: string): Promise<void> {
+    // DESACTIVAR PERSONA
+    async deactivate(id: string): Promise<Person> {
+
+        return this.setActive(id, false);
+    }
+
+    // CAMBIAR ESTADO DE LA PERSONA (IDEMPOTENTE)
+    private async setActive(
+        id: string,
+        isActive: boolean,
+    ): Promise<Person> {
 
         const person = await this.findOne(id);
 
-        person.isActive = false;
+        if (person.isActive === isActive) {
+            return person;
+        }
 
-        await this.repository.save(person);
+        person.isActive = isActive;
+
+        return this.repository.save(person);
     }
 
     private buildFilters(

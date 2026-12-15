@@ -161,11 +161,35 @@ describe('PersonsService', () => {
         repository.findOneBy.mockResolvedValue(existing);
         repository.save.mockImplementation(async (person: Person) => person);
 
-        await service.remove('uuid');
+        await service.deactivate('uuid');
 
         expect(repository.save).toHaveBeenCalledWith(
             expect.objectContaining({ id: 'uuid', isActive: false }),
         );
-        expect(repository.remove).not.toHaveBeenCalled();
+    });
+
+    it('reactiva una persona desactivada', async () => {
+        const existing = { id: 'uuid', isActive: false } as Person;
+
+        repository.findOneBy.mockResolvedValue(existing);
+        repository.save.mockImplementation(async (person: Person) => person);
+
+        const person = await service.activate('uuid');
+
+        expect(person.isActive).toBe(true);
+        expect(repository.save).toHaveBeenCalledWith(
+            expect.objectContaining({ id: 'uuid', isActive: true }),
+        );
+    });
+
+    it('no vuelve a guardar una persona que ya está activa', async () => {
+        const existing = { id: 'uuid', isActive: true } as Person;
+
+        repository.findOneBy.mockResolvedValue(existing);
+
+        const person = await service.activate('uuid');
+
+        expect(person.isActive).toBe(true);
+        expect(repository.save).not.toHaveBeenCalled();
     });
 });
